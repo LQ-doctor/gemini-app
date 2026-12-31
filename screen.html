@@ -409,13 +409,26 @@ select.set-key{font-family:var(--sans)}
 .set-lbl{display:block;font-size:11px;color:var(--ink3);font-weight:700;margin-bottom:6px;letter-spacing:.3px}
 .set-modelrow{display:flex;gap:8px;flex-wrap:wrap}
 .set-modelrow>*{flex:1;min-width:200px}
-.set-testrow{display:flex;align-items:center;gap:10px;margin:8px 0 12px}
-.set-testres{font-size:12px;line-height:1.45;flex:1}
+.set-testrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+.set-testres{font-size:12px;line-height:1.5;white-space:pre-line;word-break:break-word;margin:0 0 10px}
+.set-testres:empty{display:none}
 .set-testres.ok{color:var(--ok)} .set-testres.bad{color:var(--bad)} .set-testres.run{color:var(--accent2)}
 .set-guide{font-size:11.5px;color:var(--ink2);line-height:1.7;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
 .set-guide a{color:var(--accent2);font-weight:700}
 .set-guide code{font-family:var(--mono);font-size:10.5px;background:var(--paper);padding:1px 5px;border-radius:5px;border:1px solid var(--line)}
-.set-guide .hbtn{display:none !important}
+.set-warn{color:var(--warn);font-weight:600}
+.set-pullrow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:7px}
+.set-pullrow .set-lbl{margin:0}
+.set-pull{border:1px solid var(--accent2);background:#fff;color:var(--accent2);border-radius:8px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.set-pull:hover{background:rgba(13,148,136,.07)} .set-pull:disabled{opacity:.5;cursor:default}
+.set-pullres{font-size:11px;color:var(--ink3);line-height:1.5;flex:1 1 180px;white-space:pre-line}
+.set-pullres.run{color:var(--accent2)} .set-pullres.bad{color:var(--bad)}
+.set-note{font-size:11px;color:var(--ink3);line-height:1.5;margin-bottom:6px}
+.set-note b.ok{color:var(--ok)} .set-note b.bad{color:var(--bad)} .set-note a,.set-health a{color:var(--accent2);font-weight:700}
+.set-note code{font-family:var(--mono);font-size:10.5px}
+.set-health{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px}
+.set-health td{padding:4px;border-bottom:1px solid var(--line2);color:var(--ink3);vertical-align:top}
+.set-health td:first-child,.set-health td:last-child{white-space:nowrap} .set-health td:first-child{color:var(--ink)} .set-health .m{font-family:var(--mono);font-size:10px;word-break:break-all}
 
 /* toast */
 /* —— 启动器：新建系统卡 + 自建系统删除 —— */
@@ -659,86 +672,90 @@ select.set-key{font-family:var(--sans)}
   <div class="set-card">
     <div class="set-head"><div class="set-title">⚙ AI 服务设置</div><button class="set-x" onclick="closeSet()">✕</button></div>
     <div class="set-body">
-      <div class="set-tip">🔐 <b>自带 Key · 只存在本机浏览器</b>，不经任何中转服务器。识别手写表单必须用<b>视觉模型</b>，纯文本模型读不了图。<br>
-      🥇 <b>批量跑问卷首选（国内直连、不用翻墙、不排队）</b>：智谱 <code>glm-4v-flash</code>——本页默认就是它。<br>
-      ⚠️ <b>NVIDIA / OpenRouter / Gemini 的免费池经常忙、限额、模型下架</b>，报「不存在 / 非常忙 / 超限」是常态，本页会自动换备选模型；实在不行请切回智谱。<br>
-      🧩 <b>想用硅基流动 / 通义 / 豆包 / Kimi 等已下架的服务？</b>选最后一个「自定义」，在「快速预设」里挑一个即可一键填好端点。<br>
-      🌐 <b>本页是单文件直连版</b>（没装同域代理）：<b>智谱 / OpenRouter</b> 浏览器能直接连；<b>英伟达 / OpenAI</b> 多半会被浏览器跨域拦住；<b>Gemini</b> 需要海外网络；<b>Agnes</b> 请点「测试连接」自己验一下。<br>
-      🔍 <b>不确定填什么模型？点下面的「自动挑选可用模型」</b>，它会拿测试图把候选模型实打一遍，选出此刻真的能用的。</div>
+      <div class="set-tip">🔐 <b>Key 只存在本机浏览器。</b>走代理时，请求会经过你自己部署的 Cloudflare 函数转发，代理不保存任何内容。<br>
+      第一次用：选服务 → 粘贴 Key → 点「保存」（会自动拉取最新模型）→ 点「自动挑选可用模型」。<br>
+      硅基流动、通义、豆包、Kimi、混元、Claude 等在最后一个「自定义」的快速预设里。</div>
       <div class="set-tabs" id="setTabs"></div>
       <div class="set-row"><input class="set-key" id="setKey" type="password" placeholder="粘贴 API Key …" autocomplete="off"><button class="set-save" onclick="saveKey()">保存</button></div>
       <div id="setCustomBox" class="set-custom" style="display:none">
         <div class="set-crow"><label>快速预设</label><select id="setCustomPreset" onchange="applyCustomPreset()">
-          <option value="">— 选择常见服务自动填端点 —</option>
-          <option value="agnes">Agnes AI（apihub.agnes-ai.com/v1）</option>
-          <option value="ollama">本地 Ollama（http://localhost:11434/v1）</option>
-          <option value="lmstudio">LM Studio（http://localhost:1234/v1）</option>
-          <option value="vllm">vLLM / OpenAI 兼容自建（http://IP:8000/v1）</option>
+          <option value="">— 选择服务，自动填好接口地址 —</option>
+          <optgroup label="国内服务">
+          <option value="dashscope">阿里百炼 · 通义千问</option>
+          <option value="doubao">火山方舟 · 豆包</option>
+          <option value="siliconflow">硅基流动</option>
+          <option value="moonshot">月之暗面 · Kimi</option>
+          <option value="hunyuan">腾讯混元 TokenHub</option>
+          <option value="modelscope">魔搭 ModelScope（有免费额度，需实名）</option>
+          <option value="baidu">百度千帆</option>
+          <option value="ppio">PPIO 派欧云</option>
+          <option value="infini">无问芯穹</option>
+          <option value="ai302">302.AI</option>
+          <option value="xunfei">讯飞星火</option>
+          </optgroup>
+          <optgroup label="海外服务">
+          <option value="anthropic">Anthropic Claude</option>
+          <option value="groq">Groq</option>
+          <option value="hf">Hugging Face Router</option>
+          <option value="dashscope_intl">阿里百炼 国际站（新加坡）</option>
+          <option value="hunyuan_intl">腾讯 TokenHub 国际站（新加坡）</option>
+          </optgroup>
+          <optgroup label="本地或自建">
+          <option value="ollama">Ollama（本机 11434）</option>
+          <option value="lmstudio">LM Studio（本机 1234）</option>
+          <option value="vllm">vLLM</option>
           <option value="oneapi">One-API / New-API 网关</option>
-          <option value="hf">Hugging Face Router（router.huggingface.co/v1）</option>
-          <option value="modelscope">魔搭 ModelScope（每天 2000 次免费）</option>
-          <option value="ppio">PPIO 派欧云（国内·送额度）</option>
-          <option value="infini">无问芯穹 Infini-AI（国内）</option>
-          <option value="ai302">302.AI 聚合网关</option>
-          <option value="xunfei">讯飞星火（spark-api-open）</option>
-          <option value="baidu">百度千帆 · ERNIE-VL</option>
-          <option value="doubao">火山方舟 · 豆包视觉（doubao-vision）</option>
-          <option value="zhipu">智谱 GLM-4V（open.bigmodel.cn/api/paas/v4）</option>
-          <option value="siliconflow">硅基流动 Qwen-VL</option>
-          <option value="dashscope">阿里百炼 Qwen-VL</option>
-          <option value="openrouter">OpenRouter</option>
-          <option value="gemini">Google Gemini（原生 v1beta）</option>
-          <option value="anthropic">Anthropic Claude（/v1/messages）</option>
+          </optgroup>
         </select></div>
         <div class="set-crow"><label>接口类型</label><select id="setCustomType">
           <option value="openai">OpenAI 兼容（/chat/completions）</option>
           <option value="anthropic-custom">Anthropic 兼容（/v1/messages）</option>
           <option value="gemini">Gemini 原生（:generateContent）</option>
         </select></div>
-        <div class="set-crow"><label>API 端点</label><input id="setCustomBase" placeholder="完整地址，如 https://你的网关/v1/chat/completions"></div>
+        <div class="set-crow"><label>API 端点</label><input id="setCustomBase" placeholder="例如 https://你的网关/v1，会自动补全"></div>
         <div class="set-crow"><label>鉴权方式</label><select id="setCustomAuth">
           <option value="bearer">Authorization: Bearer &lt;key&gt;（默认）</option>
           <option value="xapikey">x-api-key: &lt;key&gt;（Anthropic / 部分网关）</option>
-          <option value="query">?key=&lt;key&gt; 附在URL（Gemini）</option>
-          <option value="none">不加鉴权头（本地/已在URL带Key）</option>
+          <option value="query">x-goog-api-key: &lt;key&gt;（Gemini）</option>
+          <option value="none">不需要 Key（本地服务）</option>
         </select></div>
         <div class="set-crow"><label>额外请求头</label><input id="setCustomHeaders" placeholder='可选 JSON，如 {"HTTP-Referer":"https://x","X-Title":"OCR"}'></div>
       </div>
       <div class="set-modelwrap">
-        <label class="set-lbl">使用的模型（可切换）</label>
+        <div class="set-pullrow">
+          <label class="set-lbl" for="setModel">使用的模型</label>
+          <button class="set-pull" id="setPullBtn" onclick="pullModels()">🔄 拉取最新模型</button>
+          <span class="set-pullres" id="setPullRes"></span>
+        </div>
         <div class="set-modelrow">
           <select class="set-key" id="setModel" onchange="onSetModel()"></select>
-          <input class="set-key" id="setModelCustom" placeholder="或输入自定义模型 ID…" oninput="onSetModelCustom()">
+          <input class="set-key" id="setModelCustom" list="setModelList" placeholder="或直接输入 / 搜索模型 ID" onchange="onSetModelCustom()" autocomplete="off">
+          <datalist id="setModelList"></datalist>
         </div>
       </div>
       <div class="set-testrow">
         <button class="btn" id="setTestBtn" onclick="testConnection()" style="border:1px solid var(--accent2);color:var(--accent2);font-weight:700">🔗 测试连接</button>
-        <button class="btn" id="setAutoBtn" onclick="autoPickModel()" style="border:1px solid var(--accent);color:var(--accent);font-weight:700;margin-left:6px">🔍 自动挑选可用模型</button>
-        <button class="btn" id="setHealthBtn" onclick="healthCheckAll()" style="border:1px solid var(--ink3);color:var(--ink2);font-weight:700;margin-left:6px">🩺 全部服务体检</button>
-        <span class="set-testres" id="setTestRes"></span>
+        <button class="btn" id="setAutoBtn" onclick="autoPickModel()" style="border:1px solid var(--accent);color:var(--accent);font-weight:700">🔍 自动挑选可用模型</button>
+        <button class="btn" id="setHealthBtn" onclick="healthCheckAll()" style="border:1px solid var(--ink3);color:var(--ink2);font-weight:700">🩺 全部服务体检</button>
       </div>
-      <div id="setHealthBox" style="margin:0 0 8px"></div>
-      <div style="font-size:11px;color:var(--ink3);margin:-4px 0 8px;line-height:1.5">
-        「自动挑选」= 先拉取该服务<b>此刻真实存在</b>的模型，再用一张 128×128 测试图<b>逐个实打</b>，
-        谁能读出图里的数字就选谁并记住。免费模型天天下架/换代/排队，<b>别再手抄模型名</b>，让它自己找。<br>
-        「<b>全部服务体检</b>」= 把上面所有<b>已填 Key</b> 的服务一次跑完，列出此刻哪几家真的能用、能用哪个模型，
-        测通的模型会<b>自动记住并加进下拉框</b>（刷新后仍在）。
-      </div>
+      <div class="set-testres" id="setTestRes" role="status"></div>
+      <div id="setHealthBox"></div>
+      <div class="set-note">「自动挑选」会先拉取最新列表，再用一张写着 42 的图逐个实测，读对了才选用。识别途中模型下架时，也会自动换成可用的。</div>
       <div class="set-crow" style="margin:6px 0">
         <label style="flex:0 0 auto">空白页</label>
         <label style="flex:1;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer">
           <input type="checkbox" id="setSkipBlank" onchange="onSetSkipBlank()" style="width:15px;height:15px">
-          自动跳过整页空白（未扫描/没填写）的页：本机像素判空，<b>不调用 AI、不消耗次数、绝不让模型自己编</b>
+          <span>自动跳过整页空白（未扫描/没填写）的页：本机像素判空，<b>不调用 AI、不消耗次数、绝不让模型自己编</b></span>
         </label>
       </div>
       <div class="set-crow" style="margin:6px 0"><label style="flex:0 0 auto">跨域代理</label>
         <select id="setProxyMode" onchange="onSetProxyMode()" style="flex:1;font-size:12px;padding:6px 8px;border:1px solid var(--line2);border-radius:8px;background:#fff">
-          <option value="auto">自动（本版没有部署代理文件 → 等同于直连）</option>
-          <option value="on">强制开启（仅当你已另外上传 functions/api/[[path]].js 才有用）</option>
-          <option value="off">关闭（浏览器直连）</option>
+          <option value="auto">自动（推荐：直连和代理自动切换）</option>
+          <option value="on">只走代理</option>
+          <option value="off">只直连</option>
         </select>
       </div>
-      <div id="setProxyHint" style="font-size:11px;color:var(--ink3);margin:-2px 0 10px;line-height:1.5"></div>
+      <div id="setProxyHint" class="set-note" style="margin:-2px 0 10px"></div>
       <div class="set-guide" id="setGuide"></div>
     </div>
   </div>
@@ -2279,998 +2296,1014 @@ collectdata 报告/采集日期整理 YYYY-MM-DD 并拆 collect_year/month/day�
 const SYS_BY={};SYSTEMS.forEach(s=>{SYS_BY[s.id]=s; s.fields.forEach(f=>{if(f.page==null)f.page=1;}); s.KEYS=s.fields.map(f=>f.key); s.FBY={}; s.fields.forEach(f=>s.FBY[f.key]=f);});
 
 /* ════════════════════════════════════════════════════════════════
-   多供应商 AI 层（端口自 screen.html，逐字复用：PROVIDERS / cfg /
-   callAI·callOpenAICompat·callGemini·callAnthropicCompat / 设置UI /
-   callWithRetry）—— 与原系统完全一致的稳定调用栈与错误处理。
+   多供应商 AI 层（2026-12-31 按各家官方文档重写）
+   ① 供应商与推荐模型   ② 线路：直连 / 同域代理自动切换
+   ③ 在线模型目录：实时拉取、缓存、排序   ④ 三种接口协议 + 参数自动协商
+   ⑤ 下架自愈与重试     ⑥ 设置面板
+   推荐模型只是「拉不到列表时的起点」，真正能用哪些以在线目录为准。
 ════════════════════════════════════════════════════════════════ */
+const AI_LAYER_VERSION = '2026.12.31';
+
+/* ───────────── ① 供应商 ─────────────
+   altModels 里 tag 的含义：✅ 默认  ☑️ 免费或低价  💰 付费（自动挑选与自动降级都不会选它）
+   listPartial：该服务的在线列表不完整，列表里没有 ≠ 不能用。
+   prefer：先走哪条线路，走不通会自动换另一条。 */
 const PROVIDERS = {
-  /* ═══ 供应商清单已按要求精简为 7 家：Agnes / Gemini / 智谱 / NVIDIA /
-     OpenRouter / OpenAI / 自定义。被删掉的国内外服务仍可在「自定义 →
-     快速预设」里一键填端点继续用。═══ */
   agnes: {
-    name: 'Agnes', fullName: 'Agnes AI · apihub（OpenAI 兼容）',
-    emoji: '🅰️', badges: ['OpenAI兼容','自备Key'],
-    model: 'agnes-2.0-flash',
-    fallbackModels: [],
+    name: 'Agnes', fullName: 'Agnes AI', emoji: '🅰️', badges: ['免费'],
+    model: 'agnes-3.0-flash', fallbackModels: [],
     altModels: [
-      { id: 'agnes-2.0-flash', tag: '✅', desc: '默认 · agnes-2.0-flash' }
+      { id: 'agnes-3.0-flash', tag: '✅', desc: '默认 · 免费 · 可读图' },
+      { id: 'agnes-3.0-pro',   tag: '💰', desc: '付费 · 更强' }
     ],
     endpoint: 'https://apihub.agnes-ai.com/v1/chat/completions',
-    proxyPath: '/api/agnes/v1/chat/completions',
-    placeholder: 'sk-xxxxxxxxxxxxxxxx',
-    rateLimit: 3000, maxTokens: 8192, imageFirst: false,
-    guide: `<strong>🅰️ Agnes AI · agnes-2.0-flash（OpenAI 兼容）</strong>
-请求地址 <code>https://apihub.agnes-ai.com/v1</code> · 接口格式 OpenAI chat completions · 模型 <code>agnes-2.0-flash</code>。<br>
-把在 Agnes 申请到的密钥粘进上面的输入框 → 「保存」→ 点「🔗 测试连接」，能读出测试图里的两位数才算真的能识别表单。<br>
-🌐 本页为直连版：若测试报「跨域/CORS/网络错误」，说明 Agnes 不允许网页直接调用，需要补代理文件或改走「自定义」里的自建网关。<br>
-⚠️ <strong>历史实测提醒</strong>：本工具早前接入过 <code>agnes-2.0-flash</code>，跑表单图片时经常<strong>只输出思考过程、不给结果</strong>（token 全烧在思考上）。若测试连接读不出数字，说明它此刻仍不适合做表单识别，请改用「智谱 GLM-4V-Flash」。<br>
-<button onclick="fetchProviderModels('agnes')" class="hbtn hbtn-gray" style="margin-top:6px;height:28px;font-size:11px">🔄 获取最新模型列表（需Key）</button>
-<div id="providerFetchResult_agnes" style="margin-top:6px;font-size:11px"></div>`
-  },
-  zhipu: {
-    name: '智谱AI', fullName: '智谱 GLM-4V-Flash',
-    emoji: '🤖', badges: ['完全免费','推荐'],
-    model: 'glm-4v-flash',
-    fallbackModels: ['glm-4.6v-flash', 'glm-4.5v'],
-    altModels: [
-      { id: 'glm-4v-flash',      tag: '✅', desc: '默认 · 免费 · 最快最稳（批量识别首选）' },
-      { id: 'glm-4.6v-flash',    tag: '☑️', desc: '完全免费 · 9B/128K · 更新但常排队/90秒超时' },
-      { id: 'glm-4.5v',          tag: '☑️', desc: '4.5代 · 也免费' },
-      { id: 'glm-4v-plus-0111',  tag: '💰', desc: '付费旗舰' }
-    ],
-    endpoint: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
-    proxyPath: '/api/zhipu/api/paas/v4/chat/completions',
-    placeholder: 'xxxxxxxx.xxxxxxxxxxxxxxxx',
-    rateLimit: 3000, maxTokens: 8192, imageFirst: true,
-    /* 各模型允许的 max_tokens 上限不同：glm-4v-flash 只接受 [1,1024]，
-       发 8192 会直接被拒（400 1210）。没列出的模型走 maxTokens，
-       万一还是超限，下面的自动降级会读出真实上限并记住。*/
-    maxTokensByModel: { 'glm-4v-flash': 1024 },
-    extraBody: { thinking: { type: 'disabled' } },
-    guide: `<strong>🤖 智谱 GLM-4.6V-Flash · 完全免费旗舰</strong>
-注册：<a href="https://bigmodel.cn" target="_blank">bigmodel.cn</a> → 「API密钥」→ 新建<br>
-2025年9月发布的 9B 视觉模型，128K 上下文，<strong>完全免费、国内秒连</strong>。<br>
-✅ <strong>默认已改为 <code>glm-4v-flash</code></strong>：实测 <code>glm-4.6v-flash</code> 经常排队、90 秒无响应，批量跑几百页会卡死；4v-flash 同样免费、快得多、对手写表单足够用。<br>
-<button onclick="fetchProviderModels('zhipu')" class="hbtn hbtn-gray" style="margin-top:6px;height:28px;font-size:11px">🔄 获取最新模型列表</button>
-<div id="providerFetchResult_zhipu" style="margin-top:6px;font-size:11px"></div>
-<a href="https://docs.bigmodel.cn/cn/guide/models/free/glm-4.6v-flash" target="_blank">📖 官方文档</a>`
+    altEndpoints: ['https://api.agnes-ai.cn/v1/chat/completions'],   // 国内站账号的 Key 只认这个地址
+    maxTokens: 8192, prefer: 'proxy',
+    guide: `<strong>🅰️ Agnes AI</strong><br>
+申请 Key：国际站 <a href="https://platform.agnes-ai.com" target="_blank" rel="noopener">platform.agnes-ai.com</a>，国内站 <a href="https://platform.agnes-ai.cn" target="_blank" rel="noopener">platform.agnes-ai.cn</a>。两站的 Key 不通用，本页会自动识别该用哪个地址。<br>
+<code>agnes-2.0-flash</code> 已废弃，<code>agnes-2.5-flash</code> 已在 2026-11-30 下线，统一换成 <code>agnes-3.0-flash</code>。以前「只输出思考、不给结果」的问题，现在通过请求里关闭思考来解决。<br>
+官方文档只写明支持图片网址，本页发送的是 base64 图片，请以「测试连接」能否读出 42 为准。<br>
+<span class="set-warn">服务条款要求未经授权不得提交健康等敏感信息，且内容可能用于改进模型。</span>`
   },
   gemini: {
-    name: 'Gemini', fullName: 'Google Gemini',
-    emoji: '✨', badges: ['免费','需翻墙'],
-    apiType: 'gemini',
-    model: 'gemini-2.5-flash-lite',
+    name: 'Gemini', fullName: 'Google Gemini', emoji: '✨', badges: ['有免费层'],
+    apiType: 'gemini', model: 'gemini-3.5-flash-lite',
+    fallbackModels: ['gemini-3.8-flash', 'gemini-3.6-flash'],
     altModels: [
-      { id: 'gemini-2.5-flash-lite',         tag: '✅', desc: '默认 · 1000次/天 · 大批量首选' },
-      { id: 'gemini-2.5-flash',              tag: '☑️', desc: '250次/天 · 质量更好' },
-      { id: 'gemini-2.5-pro',                tag: '💎', desc: '100次/天 · 最强' },
-      { id: 'gemini-3-flash-preview',        tag: '⚠️', desc: 'Preview · 限额严格' },
-      { id: 'gemini-3.1-flash-lite-preview', tag: '⚠️', desc: 'Preview · 限额严格' }
+      { id: 'gemini-3.5-flash-lite', tag: '✅', desc: '默认 · 有免费层 · 最快，适合大批量' },
+      { id: 'gemini-3.8-flash',      tag: '☑️', desc: '有免费层 · 质量更好' },
+      { id: 'gemini-3.6-flash',      tag: '☑️', desc: '有免费层' },
+      { id: 'gemini-helium',         tag: '☑️', desc: '有免费层 · 2026-12 新发布' },
+      { id: 'gemini-4-hydrogen',     tag: '☑️', desc: '有免费层 · Gemini 4' },
+      { id: 'gemini-4-neon',         tag: '💰', desc: '仅付费层' },
+      { id: 'gemini-4-carbon',       tag: '💰', desc: '仅付费层' }
     ],
     endpoint: 'https://generativelanguage.googleapis.com/v1beta/models',
-    proxyPath: '/api/gemini/v1beta/models',
-    placeholder: 'AIzaSy…',
-    rateLimit: 7000, maxTokens: 8192,
-    guide: `<strong>✨ Google Gemini</strong>
-注册：<a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a> → Google 账号登录 → 「Get API Key」<br>
-⚠️ <strong>API 域名 generativelanguage.googleapis.com 对中国大陆 IP 严格封禁（403）</strong>，AI Studio 网页能用 ≠ API 能用。<br>
-👉 大陆用户改用「<strong>OpenRouter</strong>」走 Cloudflare 中转。<br>
-<a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank">📖 官方文档</a>`
+    maxTokens: 16384, prefer: 'proxy',
+    guide: `<strong>✨ Google Gemini</strong><br>
+申请 Key：<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com</a> → Get API key。<br>
+<b>旧 Key 可能已失效：</b>Google 在 2026 年把标准密钥换成了授权密钥（auth key），未加限制的旧密钥会被拒绝。如果报 Key 无效，请重新创建一把。<br>
+Gemini 2.0 已停用；2.5 Pro / 2.5 Flash 已弃用，请求会被转到 3.x 模型。<br>
+接口只在 Google 支持的国家和地区可用，报「地区不支持」时见下方代理说明。<br>
+<span class="set-warn">免费层提交的内容可能被用于改进 Google 产品。</span>
+<a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">官方模型列表</a>`
+  },
+  zhipu: {
+    name: '智谱AI', fullName: '智谱 GLM', emoji: '🤖', badges: ['免费','推荐'],
+    model: 'glm-4v-flash', listPartial: true,
+    fallbackModels: ['glm-4.6v-flash', 'glm-4.1v-thinking-flash'],
+    altModels: [
+      { id: 'glm-4v-flash',            tag: '✅', desc: '默认 · 免费 · 最快；单次最多输出 1024 token' },
+      { id: 'glm-4.6v-flash',          tag: '☑️', desc: '免费 · 输出上限 32K，适合字段多的页；高峰期会排队' },
+      { id: 'glm-4.1v-thinking-flash', tag: '☑️', desc: '免费 · 带推理，较慢' },
+      { id: 'glm-5.3-flash',           tag: '💰', desc: '付费低价 · 原生多模态 · 质量更好' },
+      { id: 'glm-4.6v',                tag: '💰', desc: '付费' },
+      { id: 'glm-5.4',                 tag: '💰', desc: '付费旗舰 · 支持读图' }
+    ],
+    endpoint: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+    maxTokens: 8192, imageFirst: true, prefer: 'direct',
+    maxTokensByModel: { 'glm-4v-flash': 1024 },
+    guide: `<strong>🤖 智谱 GLM</strong><br>
+申请 Key：<a href="https://bigmodel.cn" target="_blank" rel="noopener">bigmodel.cn</a> → API 密钥 → 新建。<br>
+智谱的在线列表接口<b>不会返回免费模型</b>，所以拉取后仍保留上面几个内置的免费视觉模型。<br>
+<code>glm-4v-flash</code> 已不在官方模型总览里，目前仍能调用；哪天下线了，本页会自动换到 <code>glm-4.6v-flash</code>。<br>
+提示余额不足，说明选到了付费模型。<a href="https://docs.bigmodel.cn/cn/guide/start/model-overview" target="_blank" rel="noopener">官方模型总览</a>`
   },
   nvidia: {
-    name: 'NVIDIA', fullName: 'NVIDIA NIM · 100+ 模型',
-    emoji: '🟢', badges: ['直连常被CORS拦','需翻墙'],
-    model: 'qwen/qwen2.5-vl-72b-instruct',
-    fallbackModels: [
-      'meta/llama-4-scout-17b-16e-instruct',
-      'nvidia/llama-3.1-nemotron-nano-vl-8b-v1',
-      'microsoft/phi-3.5-vision-instruct'
-    ],
+    name: 'NVIDIA', fullName: 'NVIDIA NIM', emoji: '🟢', badges: ['需要代理'],
+    model: 'z-ai/glm-5.3-flash', listNoKey: true, listPartial: true,
+    fallbackModels: ['minimaxai/minimax-m3.1-flash', 'nvidia/nemotron-3.5-super-vl-120b-a12b', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'],
     altModels: [
-      { id: 'qwen/qwen2.5-vl-72b-instruct',                tag: '✅', desc: '默认 · Qwen2.5-VL 72B · 中文手写最好' },
-      { id: 'meta/llama-4-scout-17b-16e-instruct',         tag: '☑️', desc: 'Llama 4 Scout · 109B · 较快' },
-      { id: 'meta/llama-4-maverick-17b-128e-instruct',     tag: '💎', desc: 'Llama 4 Maverick · 400B/128专家 · 常排队' },
-      { id: 'nvidia/llama-3.1-nemotron-nano-vl-8b-v1',     tag: '🔍', desc: 'Nemotron Nano VL 8B · OCR 专精 · 通常最空闲' },
-      { id: 'meta/llama-3.2-90b-vision-instruct',          tag: '☑️', desc: 'Llama 3.2 90B Vision' },
-      { id: 'meta/llama-3.2-11b-vision-instruct',          tag: '⚡', desc: 'Llama 3.2 11B Vision · 轻量' },
-      { id: 'google/gemma-3-27b-it',                       tag: '☑️', desc: 'Gemma 3 27B · 谷歌开源' },
-      { id: 'google/gemma-3-12b-it',                       tag: '⚡', desc: 'Gemma 3 12B · 轻量' },
-      { id: 'mistralai/pixtral-12b',                       tag: '☑️', desc: 'Pixtral 12B · Mistral 视觉' },
-      { id: 'microsoft/phi-3.5-vision-instruct',           tag: '⚡', desc: 'Phi-3.5 Vision · 轻量' }
+      { id: 'z-ai/glm-5.3-flash',                            tag: '✅', desc: '默认 · 免费端点 · 中文较好' },
+      { id: 'minimaxai/minimax-m3.1-flash',                  tag: '☑️', desc: '免费端点' },
+      { id: 'moonshotai/kimi-k3.1-pro',                      tag: '☑️', desc: '免费端点 · 质量高，较慢' },
+      { id: 'nvidia/nemotron-3.5-super-vl-120b-a12b',        tag: '☑️', desc: '免费端点' },
+      { id: 'stepfun-ai/step-5-preview',                     tag: '☑️', desc: '免费端点 · 预览版' },
+      { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', tag: '☑️', desc: '免费端点 · 轻量' }
     ],
     endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions',
-    proxyPath: '/api/nvidia/v1/chat/completions',
-    placeholder: 'nvapi-xxxxxxxxxxxxxxxx',
-    rateLimit: 4000, maxTokens: 8192, imageFirst: false,
-    guide: `<strong>🟢 NVIDIA NIM · 100+ 免费模型</strong>
-注册：<a href="https://build.nvidia.com" target="_blank">build.nvidia.com</a> → 邮箱注册（NVIDIA Developer Program）→ 右上角头像 → 「API Keys」→ Generate（<code>nvapi-</code> 开头）<br>
-<strong>免费额度</strong>：注册赠 1000 credits（可申请到 5000）· 限速 40 RPM · 无需信用卡<br>
-🚨 <strong>实测提醒：NVIDIA NIM 的免费共享池经常「非常忙 / 排队 / 503 / 超限」，模型也常悄悄下架（报「不存在」）。
-批量识别几百页问卷不建议用它</strong>，请优先 <strong>智谱 GLM-4V-Flash</strong>、<strong>硅基流动 Qwen3-VL</strong>、<strong>通义 Qwen-VL</strong>（国内直连、无需翻墙）。<br>
-本页已做兜底：遇到「忙/超限/模型不存在」会<strong>自动换到备选模型</strong>并记住可用的那个；仍全失败时请换服务。<br>
-想知道你的 Key 现在到底能用哪个模型，点 <strong>🔍 自动挑选可用模型</strong>（会拿测试图逐个实测）。<br>
-🚫 <strong>本页是直连版（没装代理）</strong>：NVIDIA 不给浏览器发 CORS 头，网页直接调用<strong>基本会被拦</strong>。想用它就得把 <code>functions/api/[[path]].js</code> 传到本站仓库并把「跨域代理」设为强制开启；否则请改用智谱 / OpenRouter。<br>
-<button onclick="fetchProviderModels('nvidia')" class="hbtn hbtn-gray" style="margin-top:6px;height:28px;font-size:11px">🔄 获取最新模型列表（需Key）</button>
-<div id="providerFetchResult_nvidia" style="margin-top:6px;font-size:11px"></div>
-<a href="https://build.nvidia.com/explore/vision" target="_blank">📖 视觉模型</a> · <a href="https://build.nvidia.com/models" target="_blank">📋 全部模型</a>`
+    maxTokens: 8192, prefer: 'proxy',
+    guide: `<strong>🟢 NVIDIA NIM</strong><br>
+申请 Key：<a href="https://build.nvidia.com/settings/api-keys" target="_blank" rel="noopener">build.nvidia.com</a> → API Keys（<code>nvapi-</code> 开头）。<br>
+它不允许网页直接调用，<b>必须部署同域代理</b>。免费模型更换很频繁，建议先点「拉取最新模型」，再点「自动挑选可用模型」。<br>
+在线列表里也混有不免费的模型；以模型页标注的 Free Endpoint 为准。<br>
+<span class="set-warn">官方说明会记录输入输出，并要求不要上传个人信息，不适合识别带姓名的真实表单。</span>
+<a href="https://build.nvidia.com/models" target="_blank" rel="noopener">官方模型列表</a>`
   },
   openrouter: {
-    name: 'OpenRouter', fullName: 'OpenRouter 聚合',
-    emoji: '🌐', badges: ['国内可用','免费视觉'],
-    model: 'openrouter/free',
-    fallbackModels: [
-      'qwen/qwen2.5-vl-72b-instruct:free',
-      'qwen/qwen2.5-vl-32b-instruct:free',
-      'meta-llama/llama-3.2-11b-vision-instruct:free',
-      'google/gemma-3-27b-it:free'
-    ],
+    name: 'OpenRouter', fullName: 'OpenRouter', emoji: '🌐', badges: ['免费视觉'],
+    model: 'openrouter/free', listNoKey: true, freeOnly: true,
+    fallbackModels: ['google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free', 'nvidia/nemotron-3.5-super-vl:free'],
     altModels: [
-      { id: 'openrouter/free',                       tag: '✅', desc: '默认 · 自动路由 · 永不下线（强烈推荐，模型挂了自动换）' },
-      { id: 'qwen/qwen2.5-vl-72b-instruct:free',     tag: '💎', desc: 'Qwen2.5-VL 72B · 免费 · 中文手写最稳' },
-      { id: 'qwen/qwen2.5-vl-32b-instruct:free',     tag: '☑️', desc: 'Qwen2.5-VL 32B · 免费' },
-      { id: 'meta-llama/llama-3.2-11b-vision-instruct:free', tag: '⚡', desc: 'Llama 3.2 11B Vision · 免费 · 快' },
-      { id: 'google/gemma-3-27b-it:free',            tag: '☑️', desc: 'Gemma 3 27B · 免费视觉' },
-      { id: 'google/gemma-3-12b-it:free',            tag: '⚡', desc: 'Gemma 3 12B · 免费视觉 · 轻量' },
-      { id: 'mistralai/mistral-small-3.1-24b-instruct:free', tag: '☑️', desc: 'Mistral Small 3.1 · 免费视觉' },
-      { id: 'google/gemini-2.5-flash-lite',          tag: '💰', desc: 'Gemini 2.5 Flash Lite · 付费' },
-      { id: 'google/gemini-2.5-flash',               tag: '💰', desc: 'Gemini 2.5 Flash · 付费' },
-      { id: 'anthropic/claude-sonnet-4',              tag: '💰', desc: 'Claude Sonnet 4 · 顶级付费' },
-      { id: 'openai/gpt-4.1',                        tag: '💰', desc: 'GPT-4.1 · 顶级付费' }
+      { id: 'openrouter/free',                      tag: '✅', desc: '默认 · 自动选当前能读图的免费模型' },
+      { id: 'google/gemma-4-31b-it:free',           tag: '☑️', desc: '免费 · 固定用同一个模型，结果更一致' },
+      { id: 'google/gemma-4-26b-a4b-it:free',       tag: '☑️', desc: '免费 · 更快' },
+      { id: 'nvidia/nemotron-3.5-super-vl:free',    tag: '☑️', desc: '免费' },
+      { id: 'particle-ai/particle-1:free',          tag: '☑️', desc: '免费' },
+      { id: '~z-ai/glm-flash-latest',               tag: '💰', desc: '付费低价 · 始终指向最新 GLM Flash' },
+      { id: 'moonshotai/kimi-k3.2-flash',           tag: '💰', desc: '付费低价' }
     ],
     endpoint: 'https://openrouter.ai/api/v1/chat/completions',
-    proxyPath: '/api/openrouter/v1/chat/completions',
-    noThinkBody: { reasoning: { enabled: false } },
-    placeholder: 'sk-or-v1-xxxxxxxxxxxxx',
-    rateLimit: 4000, maxTokens: 8192, imageFirst: false,
-    guide: `<strong>🌐 OpenRouter · 国内可直连（推荐）</strong>
-注册：<a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a> → Google/GitHub 登录 → 创建 Key<br>
-走 Cloudflare 网络，<strong>无需翻墙</strong>。免费 <code>:free</code> 模型限 20次/分 · 200次/天。<br>
-✅ <strong>默认已设为 <code>openrouter/free</code>（自动路由）</strong>——自动从当前可用的免费视觉模型中挑选，模型下线也不会报错，<strong>无需手动维护</strong>。<br>
-⚠️ <strong>下拉里的 <code>:free</code> 模型 ID 会随时下架换代</strong>——报「模型不存在 / no endpoints」是正常现象，本页会自动降级到备选模型。<br>
-💡 <strong>最省事：留在 <code>openrouter/free</code></strong>；想指定模型请点下方按钮<strong>实时拉取当前真实可用的免费视觉模型</strong>，别手抄旧列表。<br>
-<button onclick="fetchOpenRouterModels()" class="hbtn hbtn-gray" style="margin-top:6px;height:28px;font-size:11px">🔄 实时拉取最新免费视觉模型</button>
-<div id="orFetchResult" style="margin-top:6px;font-size:11px"></div>
-<a href="https://openrouter.ai/models?max_price=0&modality=text%2Bimage-%3Etext" target="_blank">📖 在线查看免费视觉模型</a>`
+    maxTokens: 8192, prefer: 'direct',
+    guide: `<strong>🌐 OpenRouter</strong><br>
+申请 Key：<a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>。<br>
+免费模型限额：每分钟 20 次；每天 50 次，累计充值满 10 美元后每天 1000 次。<b>失败的请求也计数。</b><br>
+在线列表自带「能否读图」「是否免费」标记，拉取结果最准。<br>
+<span class="set-warn">部分免费模型会用提交内容训练，可在 OpenRouter 账户的隐私设置里关闭；关闭后可用的免费模型会变少。</span>
+<a href="https://openrouter.ai/models?max_price=0&input_modalities=image" target="_blank" rel="noopener">在线查看</a>`
   },
   openai: {
-    name: 'OpenAI', fullName: 'OpenAI 官方',
-    emoji: '⚫', badges: ['付费','直连常被CORS拦'],
-    model: 'gpt-4o',
-    fallbackModels: ['gpt-4o-mini','gpt-4.1-mini'],
+    name: 'OpenAI', fullName: 'OpenAI 官方', emoji: '⚫', badges: ['付费'],
+    model: 'gpt-6-luna', fallbackModels: [],
     altModels: [
-      { id: 'gpt-4o',       tag: '✅', desc: '默认 · GPT-4o · OCR 最强梯队' },
-      { id: 'gpt-4.1',      tag: '💎', desc: 'GPT-4.1 · 更强' },
-      { id: 'gpt-4.1-mini', tag: '⚡', desc: 'GPT-4.1 Mini · 性价比' },
-      { id: 'gpt-4o-mini',  tag: '⚡', desc: 'GPT-4o Mini · 便宜' },
-      { id: 'o4-mini',      tag: '🧩', desc: 'o4-mini · 推理视觉' }
+      { id: 'gpt-6-luna',    tag: '✅', desc: '默认 · 最便宜最快，适合大批量' },
+      { id: 'gpt-6.1-terra', tag: '💰', desc: '视觉推理更强' },
+      { id: 'gpt-6.2-sol',   tag: '💰', desc: '高质量' }
     ],
     endpoint: 'https://api.openai.com/v1/chat/completions',
-    proxyPath: '/api/openai/v1/chat/completions',
-    placeholder: 'sk-xxxxxxxxxxxxxxxx',
-    rateLimit: 3000, maxTokens: 8192, imageFirst: false,
-    guide: `<strong>⚫ OpenAI 官方（付费）</strong>
-注册：<a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a>。<br>🚫 <strong>本页是直连版（没装代理）</strong>：OpenAI 官方接口不允许网页直连，会被浏览器跨域拦住。要用它就得补上 <code>functions/api/[[path]].js</code> 代理，或改用 OpenRouter（OpenRouter 允许浏览器直连，也能调 GPT 系列）。<br><button onclick="fetchProviderModels('openai')" class="hbtn hbtn-gray" style="margin-top:6px;height:28px;font-size:11px">🔄 获取最新模型列表（需Key）</button><div id="providerFetchResult_openai" style="margin-top:6px;font-size:11px"></div>`
+    maxTokens: 8192, prefer: 'proxy',
+    guide: `<strong>⚫ OpenAI 官方（付费）</strong><br>
+申请 Key：<a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a>。<br>
+<code>gpt-4o</code>、<code>gpt-4o-mini</code>、<code>gpt-4.1</code>、<code>gpt-4.1-mini</code> 将在 <b>2027-01-14</b> 停用，官方推荐换成 <code>gpt-6-luna</code>。<br>
+新模型不再接受旧的 <code>max_tokens</code> 参数，本页会自动用对的参数。
+<a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener">官方停用时间表</a>`
   }
 };
 
-/* ===== 自定义供应商（OpenAI/Anthropic/Gemini 兼容，用户自填端点）===== */
+/* 自定义供应商（OpenAI / Anthropic / Gemini 兼容，用户自填端点） */
 PROVIDERS.custom = {
-  name: '自定义', fullName: '自定义（OpenAI/Anthropic/Gemini 兼容）', emoji: '⚙️', badges: ['自填端点'],
-  apiType: 'openai', model: '', endpoint: '', altModels: [], maxTokens: 8192, custom: true,
-  guide: '<strong>⚙️ 自定义服务（OpenAI / Anthropic / Gemini 兼容）</strong><br>用<b>快速预设</b>一键填端点，或手填任意兼容服务的<strong>完整端点</strong>（如 <code>https://你的服务/v1/chat/completions</code>）、API Key、模型 ID。<br>支持 OpenRouter、Hugging Face Router、本地 Ollama / LM Studio / vLLM、One-API/New-API 网关、各家官方（百度/火山豆包/智谱/硅基/百炼）等。可选<b>鉴权方式</b>（Bearer / x-api-key / URL query / 无）与<b>额外请求头</b>（JSON）。图片以 base64 发送，请选支持视觉的模型。'
+  name: '自定义', fullName: '自定义服务', emoji: '⚙️', badges: ['其他服务'],
+  apiType: 'openai', model: '', endpoint: '', altModels: [], fallbackModels: [], maxTokens: 8192, custom: true,
+  guide: `<strong>⚙️ 自定义服务</strong><br>
+先选「快速预设」，粘贴该服务的 Key，再点「拉取最新模型」。端点只填到 <code>/v1</code> 也可以，会自动补全。<br>
+每个服务的 Key 分开保存，切换预设不会把 A 家的 Key 发给 B 家。<br>
+自建网关想走代理，需要把主机名加进 Cloudflare 的环境变量 <code>EXTRA_HOSTS</code>。`
 };
 
-/* ===== 配置（与数据库系统同样存在本机浏览器 localStorage）===== */
+/* 快速预设。model 留空 = 不写死，由「拉取最新模型 / 自动挑选」决定 */
+const CUSTOM_PRESETS = {
+  dashscope:      { ep:'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', model:'qwen3.7-plus' },
+  dashscope_intl: { ep:'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions', model:'qwen3.7-plus' },
+  doubao:         { ep:'https://ark.cn-beijing.volces.com/api/v3/chat/completions', model:'doubao-seed-2-1-lite-260915' },
+  siliconflow:    { ep:'https://api.siliconflow.cn/v1/chat/completions', model:'Qwen/Qwen3.8-27B' },
+  moonshot:       { ep:'https://api.moonshot.cn/v1/chat/completions', model:'kimi-k3.2-flash' },
+  hunyuan:        { ep:'https://tokenhub.tencentmaas.com/v1/chat/completions', model:'hy-vision-2.0-instruct' },
+  hunyuan_intl:   { ep:'https://tokenhub-intl.tencentcloudmaas.com/v1/chat/completions', model:'hy4' },
+  modelscope:     { ep:'https://api-inference.modelscope.cn/v1/chat/completions', model:'Qwen/Qwen3.5-35B-A3B' },
+  groq:           { ep:'https://api.groq.com/openai/v1/chat/completions', model:'qwen/qwen3.8-27b' },
+  anthropic:      { ep:'https://api.anthropic.com/v1/messages', type:'anthropic-custom', auth:'xapikey', model:'claude-sonnet-5-6' },
+  hf:             { ep:'https://router.huggingface.co/v1/chat/completions', model:'' },
+  ppio:           { ep:'https://api.ppio.com/openai/v1/chat/completions', model:'' },
+  infini:         { ep:'https://cloud.infini-ai.com/maas/v1/chat/completions', model:'' },
+  ai302:          { ep:'https://api.302.ai/v1/chat/completions', model:'' },
+  baidu:          { ep:'https://qianfan.baidubce.com/v2/chat/completions', model:'' },
+  xunfei:         { ep:'https://spark-api-open.xf-yun.com/v1/chat/completions', model:'' },
+  oneapi:         { ep:'https://你的网关域名/v1/chat/completions', model:'' },
+  ollama:         { ep:'http://localhost:11434/v1/chat/completions', auth:'none', model:'' },
+  lmstudio:       { ep:'http://localhost:1234/v1/chat/completions', auth:'none', model:'' },
+  vllm:           { ep:'http://127.0.0.1:8000/v1/chat/completions', model:'' }
+};
+
+/* 已停用的模型：升级本页后，浏览器里存着的旧选择要清掉，否则会一直调用不存在的模型 */
+const RETIRED_MODELS = {
+  agnes:      [/^agnes-(1\.5|2\.0|2\.5)-flash$/],
+  gemini:     [/^gemini-(1\.|2\.0)/, /^gemini-2\.5-(pro|flash)$/, /^gemini-2\.5-.*preview/, /^gemini-3-pro-preview$/, /^gemini-3\.1-flash-lite-preview$/, /^gemini-4-argon$/],
+  zhipu:      [/^glm-4v-plus/, /^glm-4\.5v$/],
+  nvidia:     [/^qwen\/qwen2/, /^meta\/llama-(3\.2|4)/, /^google\/gemma-3-/, /^mistralai\/pixtral/, /^microsoft\/phi-/, /^nvidia\/llama-3\.1-nemotron-nano-vl/],
+  openrouter: [/^qwen\/qwen2\.5-vl.*:free$/, /^meta-llama\/llama-3\.2.*:free$/, /^google\/gemma-3-.*:free$/, /^mistralai\/mistral-small-3\.1.*:free$/],
+  openai:     [/^gpt-4o/, /^gpt-4\.1/, /^o[134](-|$)/, /^gpt-5(-mini|-nano)?$/]
+};
+/* 已停服 / 已搬家的主机：直接说明白，不发无用请求 */
+const DEAD_HOSTS = {
+  'models.github.ai': 'GitHub Models 已于 2026-07-30 停止服务，请换其他服务',
+  'models.inference.ai.azure.com': 'GitHub Models 已于 2026-07-30 停止服务，请换其他服务',
+  'api.hunyuan.cloud.tencent.com': '腾讯混元旧平台已迁移，请在「快速预设」里选「腾讯混元 TokenHub」，并到 TokenHub 重新申请 Key'
+};
+
+/* ===== 配置（只存在本机浏览器 localStorage）===== */
+function lsJSON(k, dflt){ try{ const v=JSON.parse(localStorage.getItem(k)||'null'); return (v&&typeof v==='object')?v:dflt; }catch(_){ return dflt; } }
+function lsSave(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){ } }
 let cfg = {
   prov:  localStorage.getItem('phck_prov') || 'zhipu',
-  keys:  JSON.parse(localStorage.getItem('phck_keys')  || '{}'),
-  models:JSON.parse(localStorage.getItem('phck_models')|| '{}'),
-  custom:JSON.parse(localStorage.getItem('so_custom')  || '{}'),
+  keys:  lsJSON('phck_keys', {}),
+  models:lsJSON('phck_models', {}),
+  custom:lsJSON('so_custom', {}),
+  customKeys: lsJSON('phck_customkeys', {}),            // 自定义服务：按主机名分开存 Key
   proxy: localStorage.getItem('phck_proxy') || 'auto',  // auto | on | off
-  skipBlank: localStorage.getItem('phck_skipblank') !== '0'   // 整页空白自动跳过（默认开）
+  skipBlank: localStorage.getItem('phck_skipblank') !== '0'
 };
 if (!PROVIDERS[cfg.prov]) cfg.prov = 'zhipu';
 
-/* ════════ 同域代理（Cloudflare Pages Functions /api/*）自动路由 ════════
-   many 供应商浏览器直连会被 CORS 拦截。若本页部署在带 functions/api/[[path]].js
-   的域名下，则把 provider.endpoint 改写为同源相对路径 /api/*，浏览器不再跨域。
-   proxy 模式：auto=非本地文件且非 localhost 时启用；on=强制；off=永远直连。 */
-/* 本版本为「单文件直连版」：仓库里没有 functions/api/[[path]].js。
-   若你以后把代理文件传上去了，把下面这行改成 true（或在设置里选「强制开启」）即可。*/
-const HAS_PROXY_FUNCTIONS = false;
-function proxyAvailable(){
-  if(cfg.proxy==='off')return false;
-  if(cfg.proxy==='on')return true;
-  if(!HAS_PROXY_FUNCTIONS)return false;   // 没部署代理，auto 等同于直连
-  // auto：file:// 或 localhost 下无 Functions，直连；否则默认启用（部署到 Pages 即生效）
-  try{
-    if(location.protocol==='file:')return false;
-    const h=location.hostname;
-    if(h==='localhost'||h==='127.0.0.1'||h==='')return false;
-    return true;
-  }catch(_){ return false; }
-}
-/* 把真实 URL 改写为同源代理 URL（仅当该 provider 有 proxyPath 且代理可用） */
-function resolveEndpoint(provider, rawUrl){
-  if(!provider||!provider.proxyPath)return rawUrl;
-  if(!proxyAvailable())return rawUrl;
-  try{
-    const u  = new URL(rawUrl, provider.endpoint||location.origin);
-    const ep = new URL(provider.endpoint||rawUrl);
-    // proxyPath 与真实端点路径的公共后缀 = 两边一致的那截；
-    // 前面剩下的分别是「同域前缀(/api/xxx)」和「代理已内置的 base(如 /inference)」。
-    // 按这个对应关系换算，/models、/v1beta/models/x:generateContent 等非 chat 路径
-    // 也能正确代理。（旧版把任何 URL 都拍成 chat/completions，
-    //   导致「获取最新模型列表」走代理时永远 404/405。）
-    if(u.host===ep.host){
-      const a=provider.proxyPath, b=ep.pathname;
-      let i=0; while(i<a.length && i<b.length && a[a.length-1-i]===b[b.length-1-i]) i++;
-      while(i>0 && a[a.length-i]!=='/') i--;          // 对齐到 / 边界
-      const prefix   = a.slice(0, a.length-i);        // 如 /api/github
-      const routeBase= b.slice(0, b.length-i);        // 如 /inference（代理 base 已含）
-      if(i>0 && u.pathname.indexOf(routeBase)===0){
-        return location.origin + prefix + u.pathname.slice(routeBase.length) + (u.search||'');
-      }
-    }
-    return location.origin + provider.proxyPath + (u.search||'');
-  }catch(_){
-    return provider.proxyPath;
+/* 升级后只跑一次：清掉停用模型的旧选择和旧格式缓存 */
+let _migrateNote = '';
+(function migrateOnce(){
+  if(localStorage.getItem('phck_aiver')===AI_LAYER_VERSION) return;
+  const gone=[];
+  Object.keys(RETIRED_MODELS).forEach(id=>{
+    const m=cfg.models[id];
+    if(m && RETIRED_MODELS[id].some(re=>re.test(m))){ gone.push(m); delete cfg.models[id]; }
+  });
+  if(cfg.custom && cfg.custom.endpoint && cfg.keys.custom){
+    const h=hostOf(cfg.custom.endpoint); if(h && !cfg.customKeys[h]) cfg.customKeys[h]=cfg.keys.custom;
   }
-}
+  lsSave('phck_models', cfg.models); lsSave('phck_customkeys', cfg.customKeys);
+  localStorage.removeItem('phck_modelcache');
+  localStorage.setItem('phck_aiver', AI_LAYER_VERSION);
+  if(gone.length) _migrateNote='已停用的模型已换成新的默认模型：'+gone.join('、');
+})();
 
-/* ── max_tokens 上限自适应 ────────────────────────────────────
-   各家各模型允许的 max_tokens 上限不一样，写死必然踩雷。
-   这里：先用预设值，被服务器拒绝时从报错里读出真实上限，
-   压到上限重发，并把上限记到 localStorage，下次直接用对的值。*/
-let MAXTOK_CACHE = {};
-try{ MAXTOK_CACHE = JSON.parse(localStorage.getItem('phck_maxtok')||'{}')||{}; }catch(_){ MAXTOK_CACHE={}; }
-function maxTokCapFor(provId, model){ return MAXTOK_CACHE[provId+'|'+model] || 0; }
-function saveMaxTokCap(provId, model, cap){
-  MAXTOK_CACHE[provId+'|'+model] = cap;
-  try{ localStorage.setItem('phck_maxtok', JSON.stringify(MAXTOK_CACHE)); }catch(_){ }
+/* ───────────── 小工具 ───────────── */
+function hostOf(u){ try{ return new URL(u).hostname; }catch(_){ return ''; } }
+function isLocalHost(h){ return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/.test(h); }
+/* 用户常只填到 /v1，这里补成完整端点 */
+function normalizeEndpoint(raw, type){
+  let u=String(raw||'').trim().replace(/\/+$/,''); if(!u) return '';
+  if(!/^https?:\/\//i.test(u)) u=(isLocalHost(u)?'http://':'https://')+u;
+  if(type==='gemini'){
+    if(/:generateContent/.test(u)||/\/models$/.test(u)) return u;
+    return /\/v\d\w*$/.test(u) ? u+'/models' : (new URL(u).pathname==='/'||new URL(u).pathname===''? u+'/v1beta/models' : u);
+  }
+  const tail = type==='anthropic-custom' ? '/messages' : '/chat/completions';
+  if(u.endsWith(tail)) return u;
+  let path=''; try{ path=new URL(u).pathname.replace(/\/$/,''); }catch(_){ return u; }
+  if(path==='') return u+'/v1'+tail;
+  if(/\/(v\d+|openai|compatible-mode)$/.test(path)) return u+(path.endsWith('compatible-mode')?'/v1':'')+tail;
+  return u;
 }
-function effMaxTokens(provider, model){
-  const preset = (provider.maxTokensByModel && provider.maxTokensByModel[model])
-              || provider.maxTokens || 2000;
-  const learned = maxTokCapFor(cfg.prov, model);
-  return learned ? Math.min(preset, learned) : preset;
-}
-/* 从各家 400 报错里把「允许的最大值」抠出来，例如：
-   智谱  max_tokens参数非法：限制数值范围[1,1024]
-   英文  max_tokens must be less than or equal to 4096 */
-function parseMaxTokCap(msg){
-  if(!/max_?tokens/i.test(msg||'')) return 0;
-  let m = msg.match(/\[\s*\d+\s*[,，]\s*(\d+)\s*\]/);
-  if(m) return parseInt(m[1],10);
-  m = msg.match(/(?:最大|至多|不得超过|不能超过|maximum(?:\s+of)?|at most|less than or equal to|up to|<=)\D{0,12}(\d{2,7})/i);
-  if(m) return parseInt(m[1],10);
-  return 0;
-}
-
-function getEffectiveKey(){ const p=PROVIDERS[cfg.prov]; return (p && p.useOpenRouterKey) ? cfg.keys.openrouter : cfg.keys[cfg.prov]; }
-function getEffectiveModel(){ const p=PROVIDERS[cfg.prov]; return (cfg.models && cfg.models[cfg.prov]) || (p && p.model) || ''; }
-function syncCustomProvider(){ if(!PROVIDERS.custom) return; const c=cfg.custom||{}; PROVIDERS.custom.endpoint=(c.endpoint||'').trim(); PROVIDERS.custom.apiType=c.apiType||'openai'; PROVIDERS.custom.authStyle=c.authStyle||'bearer'; PROVIDERS.custom.extraHeaders=c.extraHeaders||''; PROVIDERS.custom.model=(cfg.models&&cfg.models.custom)||''; }
 function parseExtraHeaders(s){ if(!s)return {}; try{const o=JSON.parse(s);return (o&&typeof o==='object')?o:{};}catch(_){return {};} }
 
-/* ── 错误归类：决定「要不要换模型」「要不要重试」 ───────────────
-   换模型有用：模型不存在/下架、模型忙/排队/限速、该模型额度用尽、超时。
-   换模型没用：Key 错、没权限、账户欠费、图片太大 → 直接报错，别浪费次数。 */
-function errModelGone(m){ return /not a valid model|model.*not (found|exist)|does not exist|invalid model|no endpoints|unknown model|模型.*不存在|已下架|\(404\)|HTTP 404/i.test(m||''); }
-function errBusy(m){ return /429|too many|rate.?limit|overload|(^|\W)busy|繁忙|排队|queue|capacity|no available|unavailable|503|502|504|timeout|超时|限速|超限|quota|exceeded|额度/i.test(m||''); }
-function errFatal(m){ return /401|invalid api key|api key 无效|unauthor|403|forbidden|欠费|arrears|permission|图片过大|413/i.test(m||''); }
+function syncCustomProvider(){
+  const p=PROVIDERS.custom, c=cfg.custom||{};
+  p.apiType=c.apiType||'openai';
+  p.endpoint=normalizeEndpoint(c.endpoint, p.apiType);
+  p.authStyle=c.authStyle||'bearer';
+  p.extraHeaders=c.extraHeaders||'';
+  p.model=(cfg.models&&cfg.models.custom)||'';
+  const h=hostOf(p.endpoint);
+  if(h) cfg.keys.custom=cfg.customKeys[h]||'';           // 换了主机就换那一家的 Key，绝不沿用上一家的
+  p.fullName=h?('自定义服务 '+h):'自定义服务';
+}
+const NO_KEY='no-key';
+function keyOf(provId){
+  if(provId==='custom' && (PROVIDERS.custom.authStyle==='none')) return cfg.keys.custom||NO_KEY;
+  return cfg.keys[provId]||'';
+}
+/* 某模型临时繁忙时，短时间内改用备选；到点自动换回用户选的模型，不改用户的设置 */
+const TEMP_MODEL = {};
+function savedModelOf(provId){ const p=PROVIDERS[provId]; return (cfg.models&&cfg.models[provId])||(p&&p.model)||''; }
+function modelOf(provId){ const t=TEMP_MODEL[provId]; return (t&&t.until>Date.now()) ? t.id : savedModelOf(provId); }
+function setModel(provId, id){ delete TEMP_MODEL[provId]; if(id) cfg.models[provId]=id; else delete cfg.models[provId]; lsSave('phck_models',cfg.models); }
+function getEffectiveKey(){ return keyOf(cfg.prov); }
+function getEffectiveModel(){ return modelOf(cfg.prov); }
 
-let _noFallback = false;   // 「自动挑选可用模型」实测时关掉自动降级，避免串味
+/* 某家有多个站点地址时，记住当前 Key 认哪一个 */
+const EP_PICK = lsJSON('phck_ep', {});
+function endpointOf(provId){ const p=PROVIDERS[provId]; const e=EP_PICK[provId]; return (e && p.altEndpoints && p.altEndpoints.includes(e)) ? e : p.endpoint; }
 
-/* 候选模型链：当前模型 → fallbackModels → altModels（去重、最多 4 个） */
-function modelChain(p, primary){
-  const out=[];
-  (p.fallbackModels||[]).forEach(m=>out.push(m));
-  (p.altModels||[]).forEach(m=>{ if(!/⛔|💰/.test(m.tag||'')) out.push(m.id); });
-  if (cfg.prov==='openrouter') out.push('openrouter/free');
-  return [...new Set(out)].filter(x=>x && x!==primary).slice(0,4);
+/* ───────────── 错误归类 ─────────────
+   kind 决定后续动作：换模型、重试、还是直接停下来告诉用户。 */
+function aiErr(kind, msg, extra){ const e=new Error(msg); e.kind=kind; return Object.assign(e, extra||{}); }
+const RE_REGION=/user location is not supported|unsupported_country|country, region, or territory|not available in your (country|region)|not supported in your (country|region)/i;
+const RE_AUTH=/invalid.{0,12}api.?key|incorrect api key|api key not valid|api_key_invalid|invalid x-api-key|invalid bearer|无效的令牌|令牌.{0,8}(过期|无效|不正确)|api.?key.{0,6}(无效|错误|不存在)|ACCESS_TOKEN_TYPE_UNSUPPORTED/i;
+const RE_BALANCE=/insufficient.{0,14}(balance|credit|quota|fund)|insufficient_quota|余额不足|欠费|overdue|arrears|无可用资源包|exceeded your current quota, please check your plan and billing/i;
+const RE_MODEL=/not a valid model|model.{0,60}(not (found|exist|available|supported)|does not exist|has been (deprecated|retired|decommissioned))|no such model|does not exist or you do not have access|invalid model|unknown model|model_not_found|no endpoints? found|模型.{0,20}(不存在|已下架|已下线|未开通)|no longer available/i;
+const RE_PARAM=/max_(completion_|output_)?tokens|temperature|top_p|enable_thinking|chat_template|reasoning|\bthinking/i;
+const RE_DAILY=/per.?day|daily|每日|每天|今日/i;
+const RE_BUSY=/overload|繁忙|排队|访问量过大|no available|capacity|temporarily unavailable|service unavailable/i;
+function classify(status, raw){
+  const m=String(raw||'');
+  if(RE_REGION.test(m)) return 'region';
+  if(status===401||RE_AUTH.test(m)) return 'auth';
+  if(status===402||RE_BALANCE.test(m)&&!(status===429&&/free_tier|FreeTier/.test(m))) return 'balance';
+  if((status===400||status===422)&&RE_PARAM.test(m)) return 'param';
+  if(status===404||status===410||RE_MODEL.test(m)) return 'model';
+  if(status===413||/image.{0,30}too large|too large.{0,30}image|payload too large|图片过大/i.test(m)) return 'toobig';
+  if(status===429||/rate.?limit|too many requests|限流|频率/i.test(m)) return RE_DAILY.test(m)?'daily':'rate';
+  if([500,502,503,504,520,521,522,523,524,529].includes(status)||RE_BUSY.test(m)) return 'busy';
+  if(status===403) return 'perm';
+  if(status===400||status===422) return 'param';
+  return 'other';
+}
+/* 从各家五花八门的报错体里取出可读文字 */
+function errText(text, status){
+  let raw=String(text||'');
+  try{
+    let d=JSON.parse(raw); if(Array.isArray(d)) d=d[0]||{};
+    const e=d.error||d;
+    if(typeof e==='string') raw=e;
+    else {
+      raw=e.message||e.msg||d.message||d.detail||raw;
+      if(typeof raw!=='string') raw=JSON.stringify(raw);
+      const meta=e.metadata&&(e.metadata.raw||e.metadata.reason); if(meta&&typeof meta==='string'&&!raw.includes(meta)) raw+='（'+meta.slice(0,200)+'）';
+      if(Array.isArray(e.details)) e.details.forEach(x=>{ if(x&&x.reason&&!raw.includes(x.reason)) raw+=' ['+x.reason+']'; (x&&x.violations||[]).forEach(v=>{ if(v.quotaId&&!raw.includes(v.quotaId)) raw+=' ['+v.quotaId+']'; }); });
+    }
+  }catch(_){ raw=raw.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(); }
+  return (raw||('HTTP '+status)).slice(0,600);
+}
+function httpErr(r, p, provId, model, key){
+  const m=errText(r.text, r.status), kind=classify(r.status, m), S='（HTTP '+r.status+'）';
+  const x={status:r.status, raw:m, route:r.route};
+  const ra=parseInt((r.headers&&r.headers.get('retry-after'))||'',10); if(ra>0) x.retryAfter=Math.min(ra,60);
+  switch(kind){
+    case 'auth': {
+      let h='请核对后重新粘贴 Key。';
+      if(provId==='gemini'&&/^AIza/.test(key||'')) h='你的 Key 以 AIza 开头，属于旧的标准密钥。Google 已改用授权密钥，请到 AI Studio 重新创建一把。';
+      if(provId==='agnes') h='Agnes 国际站和国内站的 Key 不通用，两个地址都试过了，请确认 Key 没有过期。';
+      if(hostOf(p.endpoint).startsWith('tokenhub')) h='需要在腾讯云 TokenHub 控制台单独申请 Key，旧混元平台的 Key 不能用。';
+      return aiErr(kind,'API Key 无效'+S+'：'+m+'\n💡 '+h, x);
+    }
+    case 'region': {
+      const colo=r.route==='proxy'?(r.colo||PROXY.colo):'';
+      return aiErr(kind, p.fullName+' 不支持当前出口所在的地区'+S+'。\n💡 '+(r.route==='proxy'
+        ? '这次请求由 Cloudflare'+(colo?'「'+colo+'」':'')+'机房发出，该机房所在地不在服务范围内。处理办法见 README 的「地区限制」。'
+        : '请确认你所在的国家或地区在该服务的支持范围内，或改用其他服务。'), x);
+    }
+    case 'balance': return aiErr(kind,'余额或额度不足'+S+'：'+m+'\n💡 当前模型「'+model+'」需要付费，请充值，或换成标有「免费」的模型。', x);
+    case 'model':   return aiErr(kind,'模型「'+model+'」在 '+p.fullName+' 不可用'+S+'：'+m+'\n💡 点「拉取最新模型」查看现在有哪些。', x);
+    case 'toobig':  return aiErr(kind,'图片过大'+S+'：请把图片宽度降到 1600 像素以内。', x);
+    case 'daily':   return aiErr(kind,'今日额度已用完'+S+'：'+m, x);
+    case 'rate':    return aiErr(kind,'请求太频繁'+S+'：'+m, x);
+    case 'busy':    return aiErr(kind,'模型「'+model+'」正忙或排队中'+S+'：'+m, x);
+    case 'perm':    return aiErr(kind,'没有访问权限'+S+'：'+m+'\n💡 可能是 Key 没有开通该模型，或该服务限制了来源地区。', x);
+    default:        return aiErr(kind,'请求错误'+S+'：'+m, x);
+  }
 }
 
-async function callAI(b64, mime, prompt) {
-  const p = PROVIDERS[cfg.prov];
-  const key = p.useOpenRouterKey ? cfg.keys.openrouter : cfg.keys[cfg.prov];
-  if (!key) throw new Error(p.useOpenRouterKey ? '请先在「OpenRouter」中保存 API Key（共用该 Key）' : '请先配置 API Key');
-  if (p.apiType === 'gemini') return callGemini(p, key, b64, mime, prompt);
-  if (p.apiType === 'anthropic-custom' || p.apiType === 'anthropic') return callAnthropicCompat(p, key, b64, mime, prompt);
-
-  const primaryModel = (cfg.models && cfg.models[cfg.prov]) || p.model;
-
-  try {
-    return await callOpenAICompat(p, key, b64, mime, prompt, primaryModel);
-  } catch(err) {
-    const msg = err.message || '';
-    if (_noFallback) throw err;
-    if (errFatal(msg)) throw err;                       // Key/权限/欠费：换模型没用
-    if (!(errModelGone(msg) || errBusy(msg))) throw err;
-    const chain = modelChain(p, primaryModel);
-    if (!chain.length) throw err;
-    console.warn('模型 ' + primaryModel + ' 不可用/忙，自动尝试备选：', chain);
-    for (const fb of chain) {
-      try {
-        const result = await callOpenAICompat(p, key, b64, mime, prompt, fb);
-        toast('⚡ 「' + primaryModel + '」不可用，已自动切换到 ' + fb);
-        if (!cfg.models) cfg.models = {};
-        cfg.models[cfg.prov] = fb;                       // 记住能用的那个，后面的页不再瞎试
-        localStorage.setItem('phck_models', JSON.stringify(cfg.models));
-        try{ if($('setBg') && $('setBg').classList.contains('on')){ renderModelOptions(); updateAiStatus(); } }catch(_){}
-        return result;
-      } catch(e2) {
-        const m2 = e2.message || '';
-        if (errFatal(m2)) throw e2;
-        if (errModelGone(m2) || errBusy(m2)) continue;   // 继续试下一个
-        throw e2;
-      }
+/* ════════ ② 线路：直连 / 同域代理 ════════
+   很多厂商不允许网页直接调用（跨域）。本站部署了 functions/api/[[path]].js 时，
+   请求改走同源地址 /api/p/<主机名>/…，由 Cloudflare 转发。
+   有没有部署由 /api/health 自动检测，不需要改代码。
+   auto：两条线路自动选，走不通就换另一条；on：只走代理；off：只直连。 */
+const PROXY = { checked:false, ok:false, legacy:false, version:'', colo:'', hosts:[] };
+let _proxyP=null;
+function ensureProxy(force){ if(!_proxyP||force) _proxyP=detectProxy(); return _proxyP; }
+async function detectProxy(){
+  Object.assign(PROXY,{checked:false,ok:false,legacy:false,version:'',colo:'',hosts:[]});
+  try{
+    if(/^https?:$/.test(location.protocol)){
+      const ac=new AbortController(), tid=setTimeout(()=>ac.abort(),6000);
+      try{
+        const r=await fetch(location.origin+'/api/health',{cache:'no-store',signal:ac.signal});
+        const d=JSON.parse(await r.text());                 // 没部署时返回的是网页或 404，解析会失败
+        if(d&&d.service==='ai-proxy') Object.assign(PROXY,{ok:true,version:d.version||'',colo:d.colo||'',hosts:d.hosts||[]});
+        else if(d&&d.shortcuts) PROXY.legacy=true;          // 旧版代理文件
+      } finally { clearTimeout(tid); }
     }
-    const e = new Error('模型「' + primaryModel + '」及 ' + chain.length + ' 个备选模型全部不可用。\n\n💡 处理办法：\n1. 点「⚙ 设置 → 🔍 自动挑选可用模型」，让系统拿测试图实测一遍，选出此刻真能用的模型\n2. 换一个国内直连服务：智谱 GLM-4V-Flash / 硅基流动 Qwen3-VL / 通义 Qwen-VL（不用翻墙、也不排队）\n3. NVIDIA、OpenRouter 免费池经常忙或换代，属正常现象\n\n原始错误：' + msg);
-    e._noRetry = true;
-    throw e;
+  }catch(_){ }
+  PROXY.checked=true;
+  try{ updateProxyHint(); updateAiStatus(); }catch(_){ }
+  return PROXY;
+}
+function proxyCovers(host){ return PROXY.hosts.some(h=>host===h||host.endsWith('.'+h)); }
+function proxyUrl(raw){ const u=new URL(raw); return location.origin+'/api/p/'+u.hostname+u.pathname+u.search; }
+const ROUTE = lsJSON('phck_route', {});                     // 每个主机上次走通的线路
+function routePlan(rawUrl, prefer){
+  const host=hostOf(rawUrl);
+  if(isLocalHost(host)||cfg.proxy==='off') return ['direct'];
+  if(cfg.proxy==='on') return ['proxy'];
+  if(!PROXY.ok||!proxyCovers(host)) return ['direct'];
+  return (ROUTE[host]||prefer||'proxy')==='direct' ? ['direct','proxy'] : ['proxy','direct'];
+}
+/* 统一出口：选线路、超时、读完正文。返回 {ok,status,text,headers,route,colo} */
+async function aiFetch(rawUrl, init, opt){
+  opt=opt||{}; const timeout=opt.timeout||120000, host=hostOf(rawUrl);
+  if(!host) throw aiErr('config','接口地址不正确：'+rawUrl);
+  if(DEAD_HOSTS[host]) throw aiErr('config',DEAD_HOSTS[host]);
+  await ensureProxy();
+  let held=null, noProxy=false;
+  for(const route of routePlan(rawUrl,opt.prefer)){
+    const ac=new AbortController(); let timedOut=false;
+    const tid=setTimeout(()=>{timedOut=true;ac.abort();},timeout);
+    try{
+      const res=await fetch(route==='proxy'?proxyUrl(rawUrl):rawUrl,{...init,signal:ac.signal});
+      const text=await res.text();
+      const out={ok:res.ok,status:res.status,text,headers:res.headers,route,colo:res.headers.get('x-proxy-colo')||''};
+      if(route==='proxy'&&!res.headers.get('x-ai-proxy')){ noProxy=true; continue; }         // 回来的不是代理，而是网页
+      if(!res.ok&&route==='proxy'&&classify(res.status,errText(text,res.status))==='region'){ held=out; continue; } // 机房所在地不支持 → 换直连试试
+      if(res.ok&&ROUTE[host]!==route){ ROUTE[host]=route; lsSave('phck_route',ROUTE); }
+      return out;
+    }catch(e){
+      if(timedOut) throw aiErr('timeout','等待 '+Math.round(timeout/1000)+' 秒仍无响应。\n💡 该模型可能正在排队，可以换一个更快的模型。',{route});
+    }finally{ clearTimeout(tid); }
   }
+  if(held) return held;
+  if(noProxy) throw aiErr('proxy','同域代理没有生效：/api 返回的不是代理的响应。\n💡 请确认 functions/api/[[path]].js 已上传到仓库根目录下并重新部署。');
+  throw aiErr('network','连不上 '+host+'。\n💡 '+(
+    isLocalHost(host) ? '请确认本机服务已启动，并允许网页跨域访问（Ollama 需设置环境变量 OLLAMA_ORIGINS）。'
+    : cfg.proxy==='off' ? '跨域代理目前设为「关闭」，请改回「自动」。'
+    : PROXY.legacy ? '本站的代理文件是旧版，请把新的 functions/api/[[path]].js 一起更新。'
+    : !PROXY.ok ? '该服务多半不允许网页直接调用。请把 functions/api/[[path]].js 部署到本站（见 README），部署后会自动生效。'
+    : !proxyCovers(host) ? '这个主机不在代理白名单里，请在 Cloudflare 环境变量 EXTRA_HOSTS 里加上 '+host+'。'
+    : '直连和代理都没走通，请检查网络后重试。'));
+}
+function parseBody(r){
+  try{ return JSON.parse(r.text); }
+  catch(_){ throw aiErr('other','返回的不是接口数据，请检查接口地址是否正确。\n收到的开头是：'+String(r.text).replace(/\s+/g,' ').slice(0,80)); }
 }
 
-async function callGemini(provider, key, b64, mime, prompt) {
-  // Gemini uses different API format (not OpenAI-compatible)
-  const modelOverride = cfg.models?.[cfg.prov];
-  const useModel = modelOverride || provider.model;
-  let url;
-  const ep = resolveEndpoint(provider, provider.endpoint || 'https://generativelanguage.googleapis.com/v1beta/models');
-  if (/:generateContent/.test(ep)) {
-    url = ep + (ep.includes('?') ? '&' : '?') + 'key=' + key;   // custom already-full endpoint
-  } else {
-    // base .../models → append model:generateContent
-    url = `${ep.replace(/\/$/,'')}/${useModel}:generateContent?key=${key}`;
-  }
+/* ════════ ③ 在线模型目录 ════════ */
+/* 不能用来读表单的模型：向量、语音、生图、生视频、审核、决策等 */
+const BAD_RE=/embed|rerank|bge-|whisper|(^|[-_/.])(tts|asr|stt|live|realtime|audio|speech|voice|music|clip|guard|parse|image|images|video|ocr|mt|aqa|decision|codex)([-_.:\d]|$)|transcri|translat|moderation|safety|imagen|seedream|seedance|seed3d|seed-world|cogview|cogvideo|nano-banana|gemini-omni|veo-|lyria|genie|flux|diffusion|kolors|dall-e|sora|robotics|computer-use|deep-research|antigravity|sys1|nemoretriever|nvclip|gliner|nemotron-parse|character|autoglm|-coder|coder-|codegeex|math|prover/i;
+/* 名字能看出支持读图的模型。很多新模型名里已经没有 vl / vision 字样，所以按系列判断 */
+const VIS_RE=/vision|visual|(^|[-_/.\d])vl([-_.:\d]|$)|[-_]omni|gpt-(4o|4\.1|[5-9])|(^|\/)o[34](-|$)|gemini|gemma-?[3-9]|claude|pixtral|mistral-(small|medium|large)-[3-9]|llava|internvl|glm-\d(\.\d)?v|glm-5[.-]3-flash|glm-(5[.-][4-9]|[6-9]|flash-latest)|qwen-?(3[.-][5-9]|[4-9])|qvq|kimi-(k2[.-][5-9]|k[3-9]|latest)|doubao-seed|step-(1[ov]|[5-9])|minimax-m[3-9]|hy-vision|hy[4-9]|deepseek-v4[.-][1-9]|llama-?4|phi-.*(vision|multimodal)|inkling|particle-1|agnes-[3-9]|grok-[4-9]|ernie.*vl/i;
+const CHEAP_RE=/flash|lite|mini|nano|luna|haiku|turbo|small|fast|:free|\b[1-9]b\b|-(27|30|31|35)b/i;
 
-  let res;
-  try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: mime, data: b64 } }
-          ]
-        }],
-        generationConfig: {
-          temperature: 0,
-          maxOutputTokens: provider.maxTokens || 8192,
-          // For 2.5 Flash family, response_mime_type forces JSON output
-          responseMimeType: 'application/json'
-        }
-      })
-    });
-  } catch(e) {
-    throw new Error(`网络错误：无法连接 Google Gemini API\n你可能需要 VPN/科学上网。\n💡 建议改用国内服务（智谱AI 完全免费且无需翻墙）`);
-  }
-  if (!res.ok) {
-    let er = {}; let raw = '';
-    try { raw = await res.text(); er = JSON.parse(raw); } catch(e){}
-    const m = er.error?.message || raw || `HTTP ${res.status}`;
-    if (res.status===400) throw new Error(`Gemini 请求错误（400）：${m}`);
-    if (res.status===401) throw new Error(`Key 无效（401）：${m}`);
-    if (res.status===403) {
-      // Region block is the most common cause for 403
-      throw new Error(`Google 已拒绝你所在区域的访问（403）。\n原因：API 域名 generativelanguage.googleapis.com 对中国大陆 IP 封禁，即使 AI Studio 网页能用，API 也会 403。\n\n💡 解决方案（按推荐排序）：\n1. 改用「OpenRouter」服务（在设置面板切换），同样能用 Gemini 2.5 Flash，国内可直连免费\n2. 改用国内服务（智谱AI、通义千问等，本地直连无封锁）\n3. 服务端用海外 VPS 中转 API 请求\n\n原始错误：${m}`);
-    }
-    if (res.status===429) throw new Error(`Gemini 频率超限（429）。${useModel} 限制：${useModel.includes('lite')?'15 RPM/1000次每天':useModel.includes('pro')?'5 RPM/100次每天':'10 RPM/250次每天'}\n💡 建议：切换到 gemini-2.5-flash-lite（限额更高）或国内服务`);
-    if (res.status===404) throw new Error(`模型「${useModel}」不存在（404）。可能已下架。\n💡 建议：在设置中切换到 gemini-2.5-flash 或 gemini-2.5-flash-lite`);
-    throw new Error(`${m} (HTTP ${res.status})`);
-  }
-  const d = await res.json();
-  if (d.promptFeedback?.blockReason) {
-    throw new Error('Google 安全策略拦截：' + d.promptFeedback.blockReason);
-  }
-  const t = d.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!t) {
-    const finish = d.candidates?.[0]?.finishReason;
-    if (finish === 'MAX_TOKENS') throw new Error('Gemini 输出被截断（max_tokens 不足），请精简模板');
-    if (finish === 'SAFETY') throw new Error('Gemini 安全策略拦截了输出');
-    throw new Error('Gemini 未返回内容：' + JSON.stringify(d).slice(0,200));
-  }
-  return t;
+const CATALOG = lsJSON('phck_catalog', {});       // {缓存键:{ts,total,items:[{id,v,f,o,c}]}}  v能读图 f免费 o最大输出 c发布时间
+const VERIFIED = lsJSON('phck_verified', {});     // {缓存键:{模型:时间}} 测试图实测读对过的
+function ckey(provId){ return provId==='custom' ? 'custom@'+hostOf(PROVIDERS.custom.endpoint) : provId; }
+function markVerified(provId, model){ const k=ckey(provId); (VERIFIED[k]=VERIFIED[k]||{})[model]=Date.now(); lsSave('phck_verified',VERIFIED); }
+function dropModel(provId, model){ const k=ckey(provId); if(VERIFIED[k]&&VERIFIED[k][model]){ delete VERIFIED[k][model]; lsSave('phck_verified',VERIFIED); } }
+
+function modelsUrlOf(provId){
+  const p=PROVIDERS[provId], ep=endpointOf(provId);
+  if(p.apiType==='gemini') return ep.replace(/\/models(\/.*)?$/,'/models')+'?pageSize=1000';
+  if(p.apiType==='anthropic-custom') return ep.replace(/\/messages.*$/,'/models')+(hostOf(ep)==='api.anthropic.com'?'?limit=1000':'');
+  return ep.replace(/\/chat\/completions.*$/,'/models');
 }
-
-async function callAnthropicCompat(provider, key, b64, mime, prompt) {
-  const modelOverride = cfg.models?.[cfg.prov];
-  const useModel = modelOverride || provider.model;
-  
-  const content = [
-    { type: 'text', text: prompt },
-    { type: 'image', source: { type: 'base64', media_type: mime, data: b64 } }
-  ];
-
-  const body = {
-    model: useModel,
-    max_tokens: provider.maxTokens || 8192,
-    temperature: 0,
-    messages: [{ role: 'user', content }]
-  };
-
-  let res;
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 90000);
-    res = await fetch(resolveEndpoint(provider, provider.endpoint), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-        'Authorization': 'Bearer ' + key  // Some proxies use Bearer auth
-      },
-      body: JSON.stringify(body),
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-  } catch(e) {
-    if (e.name === 'AbortError') throw new Error('请求超时（90秒无响应）');
-    throw new Error(`网络错误：无法连接 ${provider.fullName}\n请检查基础地址是否正确，以及网络连接`);
+function authHeaders(provId, key){
+  const p=PROVIDERS[provId], h={}, host=hostOf(endpointOf(provId));
+  if(key&&key!==NO_KEY){
+    const style=p.apiType==='gemini' ? (p.custom&&p.authStyle==='bearer'&&host!=='generativelanguage.googleapis.com'?'bearer':'goog')
+              : host==='api.anthropic.com' ? 'xapikey'
+              : (p.authStyle||'bearer');
+    if(style==='bearer') h['Authorization']='Bearer '+key;
+    else if(style==='xapikey') h['x-api-key']=key;
+    else if(style==='goog'||style==='query') h['x-goog-api-key']=key;
   }
-  if (!res.ok) {
-    let er = {}; let raw = '';
-    try { raw = await res.text(); er = JSON.parse(raw); } catch(e){}
-    const m = er.error?.message || er.message || raw || `HTTP ${res.status}`;
-    if (res.status === 401) throw new Error('API Key 无效（401）：' + m);
-    if (res.status === 403) throw new Error('访问被拒绝（403）：' + m);
-    if (res.status === 429) throw new Error('频率超限（429），稍候');
-    if (res.status === 400) throw new Error(`请求错误（400）：${m}\n💡 检查模型ID「${useModel}」是否正确`);
-    throw new Error(`${m} (HTTP ${res.status})`);
+  if(p.apiType==='anthropic-custom'){
+    h['anthropic-version']= host==='api.anthropic.com' ? '2026-10-21' : '2023-06-01';   // 兼容网关多半只认旧版本号
+    if(host==='api.anthropic.com') h['anthropic-dangerous-direct-browser-access']='true';
   }
-  const d = await res.json();
-  // Anthropic format: content is array of blocks
-  const textBlock = d.content?.find(c => c.type === 'text');
-  if (!textBlock?.text) {
-    // Fallback: try OpenAI format response (some proxies normalize)
-    const t = d.choices?.[0]?.message?.content;
-    if (t) return t;
-    throw new Error('AI 未返回内容：' + JSON.stringify(d).slice(0, 200));
-  }
-  return textBlock.text;
-}
-
-async function callOpenAICompat(provider, key, b64, mime, prompt, useModel, _dropNoThink, _mtFixed) {
-  // Use provider-specific quirks: image order, max_tokens
-  const content = provider.imageFirst
-    ? [
-        { type:'image_url', image_url:{ url:`data:${mime};base64,${b64}` } },
-        { type:'text', text: prompt }
-      ]
-    : [
-        { type:'text', text: prompt },
-        { type:'image_url', image_url:{ url:`data:${mime};base64,${b64}` } }
-      ];
-
-  // Use passed model or resolve from config
-  if (!useModel) {
-    const modelOverride = cfg.models?.[cfg.prov];
-    useModel = modelOverride || provider.model;
-  }
-
-  /* 关闭「思考模式」：思考模型会把 token 全烧在推理上，最后 content 为空 →
-     整页留白。provider.noThinkBody 里放各家的关闭参数；万一某家不认这个参数
-     （400 报 unknown field），下面会自动去掉再发一次，并记住这家不支持。 */
-  const useNoThink = !!provider.noThinkBody && provider._noThink !== false && !_dropNoThink;
-  const body = {
-    model: useModel,
-    max_tokens: effMaxTokens(provider, useModel),
-    temperature: 0,
-    messages: [{ role:'user', content }],
-    ...(provider.extraBody || {}),
-    ...(useNoThink ? provider.noThinkBody : {})
-  };
-
-  // 组装请求头：自定义供应商可选鉴权方式 + 额外头
-  let epUrl = resolveEndpoint(provider, provider.endpoint);
-  const headers = { 'Content-Type':'application/json' };
-  const authStyle = (cfg.prov==='custom') ? (provider.authStyle||'bearer') : 'bearer';
-  if (authStyle==='bearer') headers['Authorization'] = 'Bearer '+key;
-  else if (authStyle==='xapikey') headers['x-api-key'] = key;
-  else if (authStyle==='query') epUrl += (epUrl.includes('?')?'&':'?') + 'key=' + encodeURIComponent(key);
-  // authStyle==='none' → no auth header
-  if (cfg.prov==='custom' && provider.extraHeaders) Object.assign(headers, parseExtraHeaders(provider.extraHeaders));
-
-  let res;
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 90000); // 90s timeout
-    res = await fetch(epUrl, {
-      method:'POST',
-      headers,
-      body: JSON.stringify(body),
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-  } catch(e) {
-    if (e.name === 'AbortError') {
-      throw new Error(`模型「${useModel}」请求超时（90秒无响应）。\n💡 常见原因：该模型正忙/排队（NVIDIA、OpenRouter 免费池尤其常见）、开了思考模式、网络不稳。\n建议：换更快的模型（glm-4v-flash、Qwen3-VL-8B），或用「🔍 自动挑选可用模型」。`);
-    }
-    throw new Error(`网络错误：无法连接 ${provider.fullName}\n请检查网络或换个服务\n💡 浏览器跨域(CORS)限制常见于境外服务，建议改用「智谱AI」，或在「自定义」里走自建/国内网关`);
-  }
-  if (!res.ok) {
-    let er = {}; let raw = '';
-    try { raw = await res.text(); er = JSON.parse(raw); } catch(e){}
-    const m = er.error?.message || er.message || raw || `HTTP ${res.status}`;
-    const code = er.error?.code || er.code || '';
-    if (res.status===401) throw new Error('API Key 无效（401）：' + m);
-    if (res.status===403) {
-      let hint = '';
-      if (/overdue|欠费|欠款/i.test(m)) hint = '\n💡 提示：账户欠费，需前往云平台「费用中心」充值或开通免费额度后再试';
-      else if (/forbidden|权限|permission/i.test(m)) hint = '\n💡 提示：API Key 无权访问此模型，请检查授权范围';
-      else if (/region|区域|地域/i.test(m)) hint = '\n💡 提示：区域限制，请检查 API Key 对应的服务区域';
-      throw new Error(`访问被拒绝（403 ${code}）：${m}${hint}`);
-    }
-    if (res.status===429) throw new Error(`频率/额度超限（429）：${m||''}\n💡 该模型此刻限流或今日额度用完了，系统会自动换备选模型；都不行就换服务（智谱 国内直连最稳）。`);
-    if (res.status===503||res.status===502||res.status===504) throw new Error(`模型「${useModel}」服务繁忙/排队中（HTTP ${res.status}）：${m||''}\n💡 NVIDIA NIM 等免费共享池高峰期经常如此，系统会自动换备选模型。`);
-    if (res.status===413) throw new Error('图片过大（413），请降低渲染质量');
-    if (res.status===404) throw new Error(`模型「${useModel}」不存在（404）。可能已下架，请在设置中切换其他模型`);
-    if (res.status===400) {
-      /* 某些服务不认识「关闭思考」的参数 → 去掉它重发一次，并记住这家不支持 */
-      if (useNoThink && /unknown|unsupported|unrecogniz|unexpected|extra.*field|not.*(allowed|permitted)|invalid.*(parameter|field|argument)|enable_thinking|reasoning|thinking/i.test(m)) {
-        provider._noThink = false;
-        return callOpenAICompat(provider, key, b64, mime, prompt, useModel, true, _mtFixed);
-      }
-      /* max_tokens 超出该模型允许范围 → 读出上限、压下去重发一次并记住 */
-      if (!_mtFixed) {
-        const cap = parseMaxTokCap(m);
-        const used = effMaxTokens(provider, useModel);
-        if (cap > 0 && cap < used) {
-          saveMaxTokCap(cfg.prov, useModel, cap);
-          console.warn('max_tokens '+used+' 超出「'+useModel+'」上限，自动降到 '+cap+' 重发');
-          return callOpenAICompat(provider, key, b64, mime, prompt, useModel, _dropNoThink, true);
-        }
-      }
-      let hint = '';
-      const isModelErr = /not a valid model|model.*not found|invalid model|模型.*不存在/i.test(m);
-      if (/must be larger than|too small|尺寸|width|height/i.test(m)) hint = '\n💡 提示：图片尺寸过小/过大，若是「测试连接」报错说明本页版本过旧，请用最新版';
-      if (isModelErr) hint = `\n💡 提示：模型「${useModel}」可能不可用，请在设置中切换其他模型`;
-      else if (/image|图片|picture/i.test(m)) hint = '\n💡 提示：可能图片过大，建议「图片最大宽度」改 1200px';
-      else if (/token|长度|length/i.test(m)) hint = '\n💡 提示：模板字段过多，请精简模板';
-      else if (/model|模型/i.test(m)) hint = `\n💡 提示：模型「${useModel}」可能不可用，请在设置中切换其他模型`;
-      throw new Error(`请求错误（400 ${code}）：${m}${hint}`);
-    }
-    throw new Error(`${m} (HTTP ${res.status} ${code})`);
-  }
-  const d = await res.json();
-  if (d.error) throw new Error(d.error.message || '未知错误');
-  const choice = d.choices?.[0];
-  const finishReason = choice?.finish_reason;
-  let t = choice?.message?.content;
-
-  // Fallback: if content is empty but reasoning_content exists, the model burned all tokens on thinking
-  if (!t && choice?.message?.reasoning_content) {
-    // Try to extract JSON from reasoning content (last resort)
-    const reasoning = choice.message.reasoning_content;
-    const jsonMatch = reasoning.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      return jsonMatch[0];
-    }
-    throw new Error(`模型「${useModel}」开启了思考模式，将所有 token 用于思考，未输出最终结果。\n💡 解决：在「设置」中切换其他模型（如 glm-4v-flash），或开发者关闭思考模式。\n\n思考片段：${reasoning.slice(0, 200)}…`);
-  }
-
-  if (!t) {
-    if (finishReason === 'length') {
-      throw new Error(`输出被截断：这一页要填的字段太多，超过了模型「${useModel}」单次最多能吐 ${effMaxTokens(provider, useModel)} 个 token 的上限。\n💡 解决：①换个输出上限更大的模型（如智谱 glm-4.5v）；②把这一页的模板字段拆少一点。`);
-    }
-    throw new Error('AI 未返回内容：' + JSON.stringify(d).slice(0,200));
-  }
-  return t;
-}
-
-/* ══════════ 在线模型列表：统一地址推导 + 鉴权 + 本机缓存合并 ══════════
-   免费模型天天下架换代，写死在代码里的清单必然过期。这里把「实际拉到的模型」
-   缓存到 localStorage 并合并进下拉框，页面刷新后仍在，不用再手抄模型名。 */
-let MODEL_CACHE = {};
-try{ MODEL_CACHE = JSON.parse(localStorage.getItem('phck_modelcache')||'{}')||{}; }catch(_){ MODEL_CACHE={}; }
-function saveModelCache(){ try{ localStorage.setItem('phck_modelcache', JSON.stringify(MODEL_CACHE)); }catch(_){ } }
-
-function modelsUrlFor(provId){
-  const p=PROVIDERS[provId];
-  if(p.modelsUrl) return proxyAvailable()&&p.modelsProxyPath ? (location.origin+p.modelsProxyPath) : p.modelsUrl;
-  let base=(provId==='custom')?(PROVIDERS.custom.endpoint||''):(p.endpoint||'');
-  let u=base.replace(/\/(chat\/completions|messages|completions).*$/,'/models').replace(/\/models\/.*/,'/models');
-  if(!/\/models$/.test(u)) u=base.replace(/\/[^/]*$/,'')+'/models';
-  return resolveEndpoint(p, u);
-}
-function modelsHeadersFor(provId, key){
-  const p=PROVIDERS[provId]; const h={};
-  if(!key) return h;
-  const t=(provId==='custom')?(p.authStyle||'bearer'):(p.apiType==='anthropic'?'xapikey':'bearer');
-  if(t==='xapikey'){ h['x-api-key']=key; h['anthropic-version']='2023-06-01'; }
-  else if(t==='bearer'){ h['Authorization']='Bearer '+key; }
+  if(p.custom&&p.extraHeaders) Object.assign(h,parseExtraHeaders(p.extraHeaders));
   return h;
 }
-function keyOf(provId){ const p=PROVIDERS[provId]; return (p&&p.useOpenRouterKey)?(cfg.keys.openrouter||''):(cfg.keys[provId]||''); }
-
-/* 把拉到 / 实测过的模型合并进该供应商的下拉框（不覆盖内置项，只做补充） */
-function mergeModels(provId, ids, verified){
-  const p=PROVIDERS[provId]; if(!p) return;
-  const c=MODEL_CACHE[provId]||(MODEL_CACHE[provId]={ids:[],ok:[],ts:0});
-  (ids||[]).forEach(id=>{ if(id && c.ids.indexOf(id)<0) c.ids.push(id); });
-  if(verified && c.ok.indexOf(verified)<0) c.ok.push(verified);
-  c.ids=c.ids.slice(0,200); c.ts=Date.now(); saveModelCache();
-  applyModelCacheTo(provId);
-}
-function applyModelCacheTo(provId){
-  const p=PROVIDERS[provId], c=MODEL_CACHE[provId]; if(!p||!c) return;
-  const have={}; (p.altModels||[]).forEach(m=>have[m.id]=m);
-  (c.ok||[]).forEach(id=>{ if(have[id]){ if(!/实测/.test(have[id].desc||'')) have[id].desc=(have[id].desc||'')+' · ✔实测可用'; }
-    else { const m={id:id,tag:'✔',desc:'实测可用（本机记录）'}; p.altModels=p.altModels||[]; p.altModels.unshift(m); have[id]=m; } });
-  const extra=(c.ids||[]).filter(id=>!have[id] && VIS_RE.test(id) && !BAD_RE.test(id)).slice(0,25);
-  extra.forEach(id=>{ p.altModels=p.altModels||[]; p.altModels.push({id:id,tag:'🌐',desc:'该服务在线列表中的视觉模型'}); have[id]=1; });
-}
-function applyModelCacheAll(){ Object.keys(MODEL_CACHE).forEach(applyModelCacheTo); }
-
-/* 在线拉取模型列表（OpenAI 兼容 /models；OpenRouter 专用过滤免费视觉） */
-async function fetchProviderModels(provId){
-  provId=provId||cfg.prov;
-  const p=PROVIDERS[provId]; if(!p){toast('未知服务');return;}
-  const box=$('providerFetchResult_'+provId);
-  const key=(provId==='custom')?getEffectiveKey():(p.useOpenRouterKey?cfg.keys.openrouter:cfg.keys[provId]);
-  if(box)box.innerHTML='⏳ 拉取中…';
-  let modelsUrl=modelsUrlFor(provId);   // 有代理则走同源，避免 CORS
-  if(p.apiType==='gemini'&&key) modelsUrl+=(modelsUrl.includes('?')?'&':'?')+'key='+encodeURIComponent(key);
-  try{
-    const res=await fetch(modelsUrl,{headers:modelsHeadersFor(provId,key)});
-    if(!res.ok)throw new Error('HTTP '+res.status);
-    const d=await res.json();
-    let ids=(d.data||d.models||d||[]).map(x=>x.id||x.name||x).filter(Boolean);
-    // 视觉模型优先排序（含 vl/vision/gpt-4o/gemini/pixtral/gemma/llava 等）
-    const visRe=/vl|vision|gpt-4o|gpt-4\.1|omni|pixtral|gemma-3|gemma-4|llava|glm-4v|glm-4\.5v|glm-4\.6v|qwen.*vl|nemotron.*vl|internvl|claude|gemini/i;
-    ids.sort((a,b)=>(visRe.test(b)?1:0)-(visRe.test(a)?1:0));
-    if(!ids.length){if(box)box.innerHTML='（返回空列表）';return;}
-    mergeModels(provId, ids, null); renderModelOptions();   // 合并进下拉框并记住
-    if(box){
-      box.innerHTML='共 '+ids.length+' 个模型，点击填入：<br>'+ids.slice(0,60).map(id=>`<a href="#" onclick="pickFetchedModel('${esc(id).replace(/'/g,"\\'")}');return false" style="display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border:1px solid var(--line2);border-radius:5px;font-family:var(--mono);font-size:10px;${visRe.test(id)?'border-color:var(--accent2);color:var(--accent2)':''}">${esc(id)}</a>`).join('');
-    }
-    toast('已拉取 '+ids.length+' 个模型');
-  }catch(e){ if(box)box.innerHTML='❌ 拉取失败：'+esc((e&&e.message)||e)+'（可能需 Key / 翻墙 / CORS 限制，可手填模型 ID）'; }
-}
-/* ══════════ 🔍 自动挑选可用模型 ══════════
-   免费模型天天换代、下架、排队，手抄的列表必然过期。这里直接拿 128×128 测试图
-   把候选模型一个个真的打一遍：谁能正确读出图里的 42，就选谁并存下来。 */
-async function listProviderModels(provId){
-  const p=PROVIDERS[provId];
-  const key=keyOf(provId);
-  let modelsUrl=modelsUrlFor(provId);
-  if(p.apiType==='gemini'&&key) modelsUrl+=(modelsUrl.includes('?')?'&':'?')+'key='+encodeURIComponent(key);
-  const res=await fetch(modelsUrl,{headers:modelsHeadersFor(provId,key)});
-  if(!res.ok)throw new Error('HTTP '+res.status);
-  const d=await res.json();
-  let arr=(d.data||d.models||d||[]);
-  const ids=arr.map(x=>(x&&(x.id||x.name))||x).filter(x=>typeof x==='string')
-                .map(x=>x.replace(/^models\//,''));
-  mergeModels(provId, ids, null);
-  return ids;
-}
-const VIS_RE=/agnes|vl|vision|gpt-4o|gpt-4\.1|omni|pixtral|gemma|llava|glm-4v|glm-4\.5v|glm-4\.6v|qwen.*vl|nemotron.*vl|internvl|claude|gemini|scout|maverick|phi-\d.*(vision|multimodal)|kimi|step-1[ov]|hunyuan.*vision|abab.*vl|minimax/i;
-const BAD_RE=/embed|rerank|whisper|tts|audio|speech|image-gen|flux|stable-?diffusion|kolors|bge-|reranker|coder|math|thinking|reasoner|-r1|deepseek-r/i;
-async function probeModel(id){
-  const old=cfg.models[cfg.prov];
-  cfg.models[cfg.prov]=id;
-  _noFallback=true;
-  try{ return await callAI(TEST_JPEG_B64,'image/jpeg',TEST_PROMPT); }
-  finally{ _noFallback=false; if(old===undefined)delete cfg.models[cfg.prov]; else cfg.models[cfg.prov]=old; }
-}
-async function autoPickModel(){
-  if(cfg.prov==='custom') syncCustomProvider();
-  const p=PROVIDERS[cfg.prov];
-  const typed=($('setKey')&&$('setKey').value||'').trim();
-  if(typed && typed!==getEffectiveKey()) saveKey();
-  if(!getEffectiveKey()){ setTestResult('请先填写 API Key 再自动挑选','bad'); return; }
-  const btn=$('setAutoBtn'), tb=$('setTestBtn');
-  if(btn)btn.disabled=true; if(tb)tb.disabled=true;
-  const cands=[];
-  const cur=getEffectiveModel(); if(cur)cands.push(cur);
-  (p.fallbackModels||[]).forEach(m=>cands.push(m));
-  (p.altModels||[]).forEach(m=>{ if(!/⛔|💰/.test(m.tag||'')) cands.push(m.id); });
-  setTestResult('⏳ 正在拉取该服务当前真实存在的模型列表…','run');
-  try{ (await listProviderModels(cfg.prov)).forEach(id=>cands.push(id)); }catch(e){ /* 拉不到就只试内置候选 */ }
-  let list=[...new Set(cands)].filter(id=>id && !BAD_RE.test(id));
-  list.sort((a,b)=>(VIS_RE.test(b)?1:0)-(VIS_RE.test(a)?1:0));
-  list=list.slice(0,8);
-  if(!list.length){ setTestResult('❌ 没找到可试的模型，请手动填模型 ID','bad'); if(btn)btn.disabled=false; if(tb)tb.disabled=false; return; }
-  const bad=[];
-  for(let i=0;i<list.length;i++){
-    const id=list[i];
-    setTestResult(`⏳ 实测第 ${i+1}/${list.length} 个：${id} …（每个约 3-15 秒，可读出测试图 42 才算通过）`,'run');
-    let t='';
-    try{ t=String(await probeModel(id)); }
-    catch(e){ bad.push(id+'（'+String((e&&e.message)||e).replace(/\s+/g,' ').slice(0,40)+'）'); continue; }
-    if(/42/.test(t)){
-      cfg.models[cfg.prov]=id; localStorage.setItem('phck_models',JSON.stringify(cfg.models));
-      mergeModels(cfg.prov,[id],id);
-      renderModelOptions(); updateAiStatus();
-      setTestResult('✅ 实测通过，已选用「'+id+'」（能正确读出测试图里的 42，可以开始识别）'+(bad.length?('\n（跳过了不可用的：'+bad.slice(0,3).join('、')+'）'):''),'ok');
-      if(btn)btn.disabled=false; if(tb)tb.disabled=false; return;
-    }
-    bad.push(id+'（能连通但读不出图，多半不是视觉模型）');
+/* 各家目录里「能否读图」的标记写法都不一样；没有标记时返回 null，再按名字判断 */
+function metaVision(x){
+  const inp=(x.architecture&&x.architecture.input_modalities)||(x.modalities&&(x.modalities.input_modalities||x.modalities.input))||x.input_modalities;
+  if(Array.isArray(inp)) return inp.some(m=>/image/i.test(m));
+  const c=x.capabilities;
+  if(Array.isArray(c)&&c.some(s=>/vision|image/i.test(s))) return true;
+  if(c&&typeof c==='object'&&!Array.isArray(c)){
+    if(typeof c.vision==='boolean') return c.vision;
+    if(c.image_input) return c.image_input.supported!==false;
   }
-  setTestResult('❌ 这个服务下 '+list.length+' 个模型都没测通：\n'+bad.slice(0,5).join('\n')+'\n\n💡 多半是 Key 无效 / 额度用尽 / 需要翻墙 / 服务正忙。建议换成国内直连的「智谱 GLM-4V-Flash」，或在「自定义」里填其它国内服务端点。','bad');
-  if(btn)btn.disabled=false; if(tb)tb.disabled=false;
+  for(const k of ['supports_image_in','supports_vision','vision']) if(typeof x[k]==='boolean') return x[k];
+  return null;
 }
-
-/* ══════════════════ 🩺 全部服务体检 ══════════════════
-   一次跑遍所有已填 Key 的服务：拉真实模型列表 → 过滤视觉模型 → 用 128×128
-   测试图逐个实打 → 谁能读出 42 就记下来并自动设为该服务的默认模型。
-   跑完给一张表：哪家现在能用、能用哪个模型、不能用是卡在哪一步。 */
-let _mcApplied=false;
-function ensureModelCacheApplied(){ if(_mcApplied)return; _mcApplied=true; try{applyModelCacheAll();}catch(_){}}
-
-const HEALTH_STATE = { running:false, abort:false };
-function hcBox(){ return $('setHealthBox'); }
-function hcRender(rows, note){
-  const el=hcBox(); if(!el)return;
-  const icon={ok:'✅',bad:'❌',skip:'⚪',run:'⏳'};
-  el.innerHTML =
-    '<div style="font-size:11px;color:var(--ink3);margin-bottom:6px">'+esc(note||'')+'</div>'+
-    '<table style="width:100%;border-collapse:collapse;font-size:11px">'+
-    rows.map(r=>'<tr style="border-bottom:1px solid var(--line2)">'+
-      '<td style="padding:3px 4px;white-space:nowrap">'+(icon[r.st]||'·')+' <b>'+esc(r.name)+'</b></td>'+
-      '<td style="padding:3px 4px;font-family:var(--mono);font-size:10px;color:'+(r.st==='ok'?'var(--ok)':'var(--ink3)')+'">'+esc(r.model||'')+'</td>'+
-      '<td style="padding:3px 4px;color:var(--ink3)">'+esc(r.msg||'')+'</td>'+
-      '<td style="padding:3px 4px;text-align:right">'+(r.st==='ok'?('<a href="#" onclick="useHealthPick(\''+r.id+'\',\''+esc(r.model)+'\');return false" style="color:var(--accent2)">用它</a>'):'')+'</td>'+
-      '</tr>').join('')+'</table>';
-}
-function useHealthPick(provId, model){
-  cfg.prov=provId; localStorage.setItem('phck_prov',provId);
-  if(model){ cfg.models[provId]=model; localStorage.setItem('phck_models',JSON.stringify(cfg.models)); }
-  selectProv(provId); toast('已切换到 '+(PROVIDERS[provId]?PROVIDERS[provId].name:provId)+' · '+model);
-}
-async function healthCheckAll(){
-  ensureModelCacheApplied();
-  if(HEALTH_STATE.running){ HEALTH_STATE.abort=true; return; }
-  const btn=$('setHealthBtn');
-  HEALTH_STATE.running=true; HEALTH_STATE.abort=false;
-  if(btn){ btn.textContent='⏹ 停止体检'; }
-  const savedProv=cfg.prov, savedModels=JSON.parse(JSON.stringify(cfg.models||{}));
-  const ids=provOrder().filter(id=>id!=='custom');
-  const rows=[]; let okCount=0;
-  ids.forEach(id=>{ const p=PROVIDERS[id];
-    rows.push({id:id,name:p.name,st:keyOf(id)?'run':'skip',model:'',msg:keyOf(id)?'排队中':'未填 Key，跳过'}); });
-  hcRender(rows,'正在体检…（每家最多实测 4 个模型，整轮约 1-3 分钟，可随时停止）');
-  for(const row of rows){
-    if(HEALTH_STATE.abort){ row.msg='已停止'; break; }
-    if(row.st==='skip') continue;
-    const id=row.id, p=PROVIDERS[id];
-    cfg.prov=id;
-    row.msg='拉取模型列表…'; hcRender(rows,'体检中…');
-    let cands=[];
-    const cur=(savedModels&&savedModels[id])||p.model; if(cur)cands.push(cur);
-    (p.fallbackModels||[]).forEach(m=>cands.push(m));
-    (p.altModels||[]).forEach(m=>{ if(!/⛔|💰/.test(m.tag||'')) cands.push(m.id); });
-    try{ (await listProviderModels(id)).forEach(x=>cands.push(x)); }
-    catch(e){ row.msg='模型列表拉不到（'+String((e&&e.message)||e).slice(0,24)+'），只试内置候选'; }
-    let list=[...new Set(cands)].filter(x=>x&&!BAD_RE.test(x));
-    list.sort((a,b)=>(VIS_RE.test(b)?1:0)-(VIS_RE.test(a)?1:0));
-    list=list.slice(0,4);
-    let done=false, lastErr='';
-    for(let i=0;i<list.length;i++){
-      if(HEALTH_STATE.abort) break;
-      row.model=list[i]; row.msg='实测 '+(i+1)+'/'+list.length+'…'; hcRender(rows,'体检中…');
-      let t='';
-      try{ t=String(await probeModel(list[i])); }
-      catch(e){ lastErr=String((e&&e.message)||e).replace(/\s+/g,' ').slice(0,60); continue; }
-      if(/42/.test(t)){
-        row.st='ok'; row.msg='可用'; okCount++;
-        cfg.models[id]=list[i]; savedModels[id]=list[i];
-        mergeModels(id,[list[i]],list[i]);
-        done=true; break;
-      }
-      lastErr='能连通但读不出图（多半不是视觉模型）';
-    }
-    if(!done){ row.st='bad'; row.model=row.model||'—'; row.msg=lastErr||'该服务下没有可用视觉模型'; }
-    hcRender(rows,'体检中…');
-  }
-  cfg.prov=savedProv; cfg.models=savedModels;
-  localStorage.setItem('phck_models',JSON.stringify(cfg.models));
-  HEALTH_STATE.running=false; if(btn) btn.textContent='🩺 全部服务体检';
-  hcRender(rows, okCount? ('体检完成：'+okCount+' 家可用，点右侧「用它」即可切换（可用模型已自动记住）')
-                        : '体检完成：没有一家测通。多半是 Key 没填/失效、需要翻墙、或页面没部署在 Cloudflare Pages 上（代理不生效）。国内建议先用「智谱」，其它国内服务可在「自定义 → 快速预设」里选。');
-  selectProv(cfg.prov); updateAiStatus();
-}
-
-function pickFetchedModel(id){ if($('setModelCustom')){$('setModelCustom').value=id;onSetModelCustom();} else {cfg.models[cfg.prov]=id;localStorage.setItem('phck_models',JSON.stringify(cfg.models));} mergeModels(cfg.prov,[id],null); toast('已选模型 '+id); updateAiStatus(); }
-async function fetchOpenRouterModels(){
-  const box=$('orFetchResult'); if(box)box.innerHTML='⏳ 拉取免费视觉模型…';
-  try{
-    const res=await fetch('https://openrouter.ai/api/v1/models');
-    const d=await res.json();
-    const list=(d.data||[]).filter(m=>{
-      const price=m.pricing&&(parseFloat(m.pricing.prompt||0)+parseFloat(m.pricing.completion||0))===0;
-      const vis=(m.architecture&&m.architecture.input_modalities||[]).includes('image')||/vl|vision|gemma|pixtral|qwen.*vl|nemotron/i.test(m.id||'');
-      return price&&vis;
-    }).map(m=>m.id);
-    if(box)box.innerHTML=list.length?('免费视觉模型 '+list.length+' 个：<br>'+list.slice(0,40).map(id=>`<a href="#" onclick="pickFetchedModel('${esc(id).replace(/'/g,"\\'")}');return false" style="display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border:1px solid var(--accent2);border-radius:5px;font-family:var(--mono);font-size:10px;color:var(--accent2)">${esc(id)}</a>`).join('')):'（暂无匹配，直接用 openrouter/free）';
-  }catch(e){ if(box)box.innerHTML='❌ 拉取失败：'+esc((e&&e.message)||e); }
-}
-
-/* ===== 设置弹窗（暖色风格，沿用本系统配色）===== */
-/* 连接测试图：128×128 白底黑框，框内数字 42。
-   旧版是 4×4 像素，Qwen3-VL 等模型会直接报 “height(4) or width(4) must be
-   larger than 28 for Qwen 3 VL models”；而且 4×4 图看不出模型到底能不能读图。
-   现在测试连接 = 让模型读出 42，能读对才算「视觉可用」。*/
-const TEST_JPEG_B64 = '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';
-const TINY_JPEG_B64 = TEST_JPEG_B64;   // 兼容旧引用
-const TEST_PROMPT = '这是连接测试。图片方框里有一个两位数，请只回复这个数字本身，不要输出任何其他内容。';
-function openSet(){ selectProv(cfg.prov); $('setBg').classList.add('on'); }
-function closeSet(){ $('setBg').classList.remove('on'); }
-/* 服务排序：国内直连、免费好用的排前面；常忙/需翻墙的排后面 */
-const PROV_ORDER=['agnes','gemini','zhipu','nvidia','openrouter','openai','custom'];
-function provOrder(){
-  const out=PROV_ORDER.filter(k=>PROVIDERS[k]);
-  Object.keys(PROVIDERS).forEach(k=>{ if(out.indexOf(k)<0) out.push(k); });
+function parseCatalog(d, provId){
+  let arr=Array.isArray(d)?d:(d.data||d.models||d.result||[]);
+  if(!Array.isArray(arr)&&arr) arr=arr.data||arr.models||[];
+  const or=/openrouter\.ai$/.test(hostOf(endpointOf(provId)));
+  const out=[];
+  (arr||[]).forEach(x=>{
+    const o=(x&&typeof x==='object')?x:{id:x};
+    const id=String(o.id||o.name||o.model||'').replace(/^models\//,''); if(!id) return;
+    if(o.supportedGenerationMethods&&!o.supportedGenerationMethods.includes('generateContent')) return;
+    if(/shutdown|offline|retired|disabled/i.test(String(o.status||''))) return;
+    const om=(o.architecture&&o.architecture.output_modalities)||(o.modalities&&o.modalities.output_modalities);
+    if(Array.isArray(om)&&!om.includes('text')) return;
+    if(BAD_RE.test(id)) return;
+    const mv=metaVision(o), v=mv===null?(VIS_RE.test(id)?1:-1):(mv?1:0);   // 1 能读图  0 不能  -1 未标注
+    if(or&&v!==1) return;                                                  // 该家有明确标记，不能读图的直接不要
+    const it={id,v};
+    if(or) it.f=(/:free$/.test(id)||id==='openrouter/free')?1:0;
+    const mo=o.outputTokenLimit||(o.top_provider&&o.top_provider.max_completion_tokens); if(mo>0) it.o=mo;
+    const c=typeof o.created==='number'?o.created:(o.created_at?Date.parse(o.created_at)/1000:0); if(c>0) it.c=Math.round(c);
+    out.push(it);
+  });
   return out;
 }
-function renderSetTabs(){
-  const host=$('setTabs'); if(!host) return; host.innerHTML='';
-  provOrder().forEach(id=>{
-    const p=PROVIDERS[id];
-    const b=document.createElement('button'); b.className='set-tab'+(id===cfg.prov?' on':'');
-    b.innerHTML=(p.emoji||'🔹')+' '+esc(p.name)+((p.badges&&p.badges[0])?('<span class="b">'+esc(p.badges[0])+'</span>'):'');
-    b.onclick=()=>selectProv(id);
-    host.appendChild(b);
-  });
-}
-function renderModelOptions(){
-  const p=PROVIDERS[cfg.prov]; const sel=$('setModel'); const ci=$('setModelCustom'); if(!sel) return;
-  const cur=(cfg.models&&cfg.models[cfg.prov])||p.model||'';
-  if(cfg.prov==='custom'){ sel.style.display='none'; if(ci){ci.style.display='';ci.value=cur;ci.placeholder='自定义模型 ID（如 gpt-4o / qwen-vl-max / google/gemini-2.5-flash）';} return; }
-  sel.style.display=''; sel.innerHTML='';
-  const models=p.altModels||[];
-  if(!models.length){ const o=document.createElement('option'); o.value=p.model||''; o.textContent=p.model||'(默认)'; sel.appendChild(o); }
-  let matched=false;
-  models.forEach(m=>{ const o=document.createElement('option'); o.value=m.id; o.textContent=(m.tag?m.tag+' ':'')+m.id+(m.desc?('  —  '+m.desc):''); if(m.id===cur){o.selected=true;matched=true;} sel.appendChild(o); });
-  if(ci){ ci.style.display=''; ci.placeholder='或输入自定义模型 ID…'; ci.value = matched?'':((cur&&cur!==p.model)?cur:''); }
-}
-function onSetModel(){ const v=$('setModel').value; cfg.models[cfg.prov]=v; if($('setModelCustom'))$('setModelCustom').value=''; localStorage.setItem('phck_models',JSON.stringify(cfg.models)); updateAiStatus(); }
-function onSetModelCustom(){ const v=($('setModelCustom').value||'').trim(); if(v){cfg.models[cfg.prov]=v;}else{delete cfg.models[cfg.prov];} localStorage.setItem('phck_models',JSON.stringify(cfg.models)); updateAiStatus(); }
-function renderGuide(){ const g=$('setGuide'); if(g) g.innerHTML = PROVIDERS[cfg.prov].guide || '填入 API Key 后点「测试连接」。'; }
-function onSetSkipBlank(){ const el=$('setSkipBlank'); cfg.skipBlank=el?!!el.checked:true; localStorage.setItem('phck_skipblank',cfg.skipBlank?'1':'0'); toast(cfg.skipBlank?'空白页将自动跳过':'空白页也会送去识别'); }
-function onSetProxyMode(){ const v=$('setProxyMode')?$('setProxyMode').value:'auto'; cfg.proxy=v; localStorage.setItem('phck_proxy',v); updateProxyHint(); updateAiStatus(); }
-function updateProxyHint(){
-  const el=$('setProxyHint'); if(!el)return;
-  const p=PROVIDERS[cfg.prov]; const has=!!(p&&p.proxyPath);
-  const active=proxyAvailable()&&has;
-  let base='';
-  base = HAS_PROXY_FUNCTIONS ? '当前域名下若已部署 functions/api/[[path]].js，代理可用。'
-       : '本页为<b>单文件直连版</b>（仓库里没有代理文件），所有请求由浏览器直接发给各厂商。';
-  if(!HAS_PROXY_FUNCTIONS && cfg.proxy==='on') base += '<b style="color:var(--bad)">你选了「强制开启」，但本站没有代理文件，请求会 404——请改回「自动」或「关闭」。</b>';
-  const cur = has ? (active?('本服务此刻<b style="color:var(--ok)">走同域代理</b>（'+esc(p.proxyPath)+'）'):'本服务此刻<b>直连</b>') : '本服务为国内直连/无代理路由，始终直连';
-  el.innerHTML = base+' '+cur+'。';
-}
-function selectProv(id){
-  if(!PROVIDERS[id]) id='zhipu';
-  ensureModelCacheApplied();
-  cfg.prov=id; localStorage.setItem('phck_prov',id);
-  renderSetTabs();
-  const p=PROVIDERS[id];
-  const ki=$('setKey'); if(ki) ki.value = p.useOpenRouterKey ? (cfg.keys.openrouter||'') : (cfg.keys[id]||'');
-  const cb=$('setCustomBox'); if(cb) cb.style.display=(id==='custom')?'':'none';
-  if(id==='custom'){ const c=cfg.custom||{};
-    if($('setCustomBase'))$('setCustomBase').value=c.endpoint||'';
-    if($('setCustomType'))$('setCustomType').value=c.apiType||'openai';
-    if($('setCustomAuth'))$('setCustomAuth').value=c.authStyle||'bearer';
-    if($('setCustomHeaders'))$('setCustomHeaders').value=c.extraHeaders||'';
-    if($('setCustomPreset'))$('setCustomPreset').value='';
-  }
-  renderModelOptions(); renderGuide(); setTestResult('',''); updateAiStatus();
-  if($('setSkipBlank'))$('setSkipBlank').checked=!!cfg.skipBlank;
-  if($('setProxyMode'))$('setProxyMode').value=cfg.proxy||'auto';
-  updateProxyHint();
-}
-/* 快速预设：一键填端点 + 接口类型 + 鉴权方式 + 建议模型 */
-const CUSTOM_PRESETS={
-  agnes:       {endpoint:'https://apihub.agnes-ai.com/v1/chat/completions', type:'openai', auth:'bearer', model:'agnes-2.0-flash', hdr:''},
-  ollama:      {endpoint:'http://localhost:11434/v1/chat/completions', type:'openai', auth:'none',   model:'llama3.2-vision', hdr:''},
-  lmstudio:    {endpoint:'http://localhost:1234/v1/chat/completions',  type:'openai', auth:'none',   model:'qwen2-vl-7b-instruct', hdr:''},
-  vllm:        {endpoint:'http://127.0.0.1:8000/v1/chat/completions',  type:'openai', auth:'bearer', model:'Qwen/Qwen2.5-VL-7B-Instruct', hdr:''},
-  oneapi:      {endpoint:'https://你的网关域名/v1/chat/completions',    type:'openai', auth:'bearer', model:'gpt-4o', hdr:''},
-  hf:          {endpoint:'https://router.huggingface.co/v1/chat/completions', type:'openai', auth:'bearer', model:'Qwen/Qwen2.5-VL-72B-Instruct', hdr:''},
-  modelscope:  {endpoint:'https://api-inference.modelscope.cn/v1/chat/completions', type:'openai', auth:'bearer', model:'Qwen/Qwen3-VL-30B-A3B-Instruct', hdr:''},
-  ppio:        {endpoint:'https://api.ppinfra.com/v3/openai/chat/completions', type:'openai', auth:'bearer', model:'qwen/qwen2.5-vl-72b-instruct', hdr:''},
-  infini:      {endpoint:'https://cloud.infini-ai.com/maas/v1/chat/completions', type:'openai', auth:'bearer', model:'qwen2.5-vl-72b-instruct', hdr:''},
-  ai302:       {endpoint:'https://api.302.ai/v1/chat/completions', type:'openai', auth:'bearer', model:'gpt-4o', hdr:''},
-  xunfei:      {endpoint:'https://spark-api-open.xf-yun.com/v1/chat/completions', type:'openai', auth:'bearer', model:'generalv3.5', hdr:''},
-  baidu:       {endpoint:'https://qianfan.baidubce.com/v2/chat/completions', type:'openai', auth:'bearer', model:'ernie-4.5-turbo-vl-32k', hdr:''},
-  doubao:      {endpoint:'https://ark.cn-beijing.volces.com/api/v3/chat/completions', type:'openai', auth:'bearer', model:'doubao-1.5-vision-pro-250328', hdr:''},
-  zhipu:       {endpoint:'https://open.bigmodel.cn/api/paas/v4/chat/completions', type:'openai', auth:'bearer', model:'glm-4v-flash', hdr:''},
-  siliconflow: {endpoint:'https://api.siliconflow.cn/v1/chat/completions', type:'openai', auth:'bearer', model:'Qwen/Qwen3-VL-30B-A3B-Instruct', hdr:''},
-  dashscope:   {endpoint:'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', type:'openai', auth:'bearer', model:'qwen-vl-max-latest', hdr:''},
-  openrouter:  {endpoint:'https://openrouter.ai/api/v1/chat/completions', type:'openai', auth:'bearer', model:'openrouter/free', hdr:'{"HTTP-Referer":"https://localhost","X-Title":"FormOCR"}'},
-  gemini:      {endpoint:'https://generativelanguage.googleapis.com/v1beta/models', type:'gemini', auth:'query', model:'gemini-2.5-flash-lite', hdr:''},
-  anthropic:   {endpoint:'https://api.anthropic.com/v1/messages', type:'anthropic-custom', auth:'xapikey', model:'claude-sonnet-4-6', hdr:''}
-};
-function applyCustomPreset(){
-  const v=$('setCustomPreset').value; if(!v||!CUSTOM_PRESETS[v])return;
-  const p=CUSTOM_PRESETS[v];
-  if($('setCustomBase'))$('setCustomBase').value=p.endpoint;
-  if($('setCustomType'))$('setCustomType').value=p.type;
-  if($('setCustomAuth'))$('setCustomAuth').value=p.auth;
-  if($('setCustomHeaders'))$('setCustomHeaders').value=p.hdr;
-  if($('setModelCustom'))$('setModelCustom').value=p.model;
-  toast('已填入预设，记得点「保存」');
-}
-function saveKey(){
-  const v=($('setKey').value||'').trim(); const p=PROVIDERS[cfg.prov];
-  const target = p.useOpenRouterKey ? 'openrouter' : cfg.prov;
-  if(v) cfg.keys[target]=v; else delete cfg.keys[target];
-  localStorage.setItem('phck_keys',JSON.stringify(cfg.keys));
-  if(cfg.prov==='custom'){
-    cfg.custom=cfg.custom||{};
-    cfg.custom.endpoint=($('setCustomBase').value||'').trim();
-    cfg.custom.apiType=$('setCustomType').value;
-    cfg.custom.authStyle=$('setCustomAuth')?$('setCustomAuth').value:'bearer';
-    cfg.custom.extraHeaders=$('setCustomHeaders')?($('setCustomHeaders').value||'').trim():'';
-    localStorage.setItem('so_custom',JSON.stringify(cfg.custom));
-    const m=($('setModelCustom').value||'').trim(); if(m){cfg.models.custom=m;localStorage.setItem('phck_models',JSON.stringify(cfg.models));}
-    syncCustomProvider();
-  }
-  toast('✅ 已保存（只存在本机浏览器）'); updateAiStatus();
-}
-function setTestResult(msg,cls){ const el=$('setTestRes'); if(!el)return; el.textContent=msg; el.className='set-testres'+(cls?(' '+cls):''); }
-async function testConnection(){
-  if(cfg.prov==='custom') syncCustomProvider();
-  const p=PROVIDERS[cfg.prov];
-  // 若输入框里的 Key 尚未保存，先自动保存，避免「测试用旧Key」的困惑
-  const typed=($('setKey')&&$('setKey').value||'').trim();
-  const savedKey=getEffectiveKey();
-  if(typed && typed!==savedKey){ saveKey(); }
-  const key=getEffectiveKey();
-  if(!key){ setTestResult('请先填写 API Key（会自动保存后再测试）',  'bad'); return; }
-  if(cfg.prov==='custom' && !PROVIDERS.custom.endpoint){ setTestResult('请先填写并保存自定义 API 端点','bad'); return; }
-  const btn=$('setTestBtn'); if(btn)btn.disabled=true;
-  setTestResult('⏳ 测试中…（发送一张 128×128 测试图，读图约需 3-15 秒）','run');
-  try{
-    const t=await callAI(TEST_JPEG_B64,'image/jpeg',TEST_PROMPT);
-    const s0=String(t).replace(/\s+/g,' ').slice(0,60);
-    if(/42/.test(s0)) setTestResult('✅ 连接成功 · 模型「'+getEffectiveModel()+'」看图正常（正确读出测试图里的 42）','ok');
-    else setTestResult('⚠️ 能连通，但没读对测试图里的数字（模型回复：'+s0+'）。它可能不是视觉模型 / 读图能力很弱，建议点「🔍 自动挑选可用模型」换一个。','bad');
-  }catch(e){
-    let m=((e&&e.message)||String(e));
-    let extra='';
-    if(/Failed to fetch|网络错误|CORS|NetworkError|Load failed/i.test(m)){
-      const hasProxy=!!(p&&p.proxyPath);
-      if(hasProxy&&!proxyAvailable()) extra='\n💡 这是浏览器跨域(CORS)拦截——该服务不允许网页直接调用。本页是直连版，解决办法二选一：①改用能直连的服务（智谱 / OpenRouter）；②把 functions/api/[[path]].js 传到本站仓库，再把上方「跨域代理」设为「强制开启」。';
-      else if(hasProxy&&proxyAvailable()) extra='\n💡 已在走同域代理仍失败：确认本站已部署 functions/api/[[path]].js，且该服务域名在代理白名单内；或改用国内直连服务。';
-      else extra='\n💡 多为浏览器跨域(CORS)或需翻墙。可换国内直连服务（智谱），或在「自定义」里走 One-API/自建代理。';
+/* 实时拉取某家的模型列表并写入缓存 */
+async function fetchCatalog(provId){
+  if(provId==='custom') syncCustomProvider();
+  const p=PROVIDERS[provId], key=keyOf(provId);
+  if(!endpointOf(provId)) throw aiErr('config','请先填写接口地址');
+  if(!key&&!p.listNoKey) throw aiErr('nokey','请先填写 API Key，再拉取模型列表');
+  const run=async()=>{
+    let url=modelsUrlOf(provId), items=[], total=0;
+    for(let page=0;page<5&&url;page++){
+      const r=await aiFetch(url,{headers:authHeaders(provId,p.listNoKey?'':key)},{timeout:30000,prefer:p.prefer});
+      if(!r.ok) throw httpErr(r,p,provId,'模型列表',key);
+      const d=parseBody(r), raw=Array.isArray(d)?d:(d.data||d.models||[]);
+      total+=raw.length||0; items=items.concat(parseCatalog(d,provId));
+      url=d.nextPageToken?modelsUrlOf(provId)+'&pageToken='+encodeURIComponent(d.nextPageToken):'';
     }
-    else if(/401|invalid|无效/i.test(m)) extra='\n💡 Key 不正确或未保存成功，请重新粘贴后再测。';
-    else if(/404|not found|模型.*不存在/i.test(m)) extra='\n💡 该模型 ID 在此服务不存在，请在上方下拉换一个，或核对官方模型名。';
-    setTestResult('❌ 失败：'+m+extra,'bad');
-  }
-  if(btn)btn.disabled=false;
+    return {items,total};
+  };
+  const {items,total}=await withSites(provId,run);
+  const seen={}, uniq=items.filter(m=>!seen[m.id]&&(seen[m.id]=1));
+  CATALOG[ckey(provId)]={ts:Date.now(),total,items:uniq.slice(0,600)}; lsSave('phck_catalog',CATALOG);
+  return CATALOG[ckey(provId)];
 }
-function updateAiStatus(){
-  const el=$('aiStatus'); if(!el) return;
-  const p=PROVIDERS[cfg.prov]; const m=getEffectiveModel()||'(未选模型)'; const hasKey=!!getEffectiveKey();
-  const proxyOn=!!(p&&p.proxyPath&&proxyAvailable());
-  const proxyTxt=proxyOn?' · <span style="color:var(--accent2)">同域代理</span>':'';
-  el.innerHTML='AI 服务：<b>'+esc(p?p.name:'-')+'</b> · 模型 <b>'+esc(m)+'</b> · '+(hasKey?'<span style="color:var(--ok)">已配置 Key</span>':'<span style="color:var(--bad)">未配置 Key</span>')+proxyTxt+'<button class="gobtn" onclick="openSet()">⚙ 设置 / 测试连接</button>';
+/* 一家有多个站点地址时：Key 不被认可就换下一个地址，认可了就记住 */
+async function withSites(provId, fn){
+  const p=PROVIDERS[provId];
+  try{ return await fn(); }
+  catch(e){
+    if(e.kind!=='auth'||!p.altEndpoints) throw e;
+    const cur=endpointOf(provId), others=[p.endpoint].concat(p.altEndpoints).filter(x=>x!==cur);
+    for(const ep of others){
+      EP_PICK[provId]=ep;
+      try{ const r=await fn(); lsSave('phck_ep',EP_PICK); return r; }
+      catch(e2){ if(e2.kind!=='auth'){ lsSave('phck_ep',EP_PICK); throw e2; } }
+    }
+    EP_PICK[provId]=cur; throw e;
+  }
+}
+/* 候选排序：实测过的 > 内置推荐 > 目录里能读图的；同等条件下便宜快速的、版本新的靠前 */
+function rankModels(provId){
+  const p=PROVIDERS[provId], cat=CATALOG[ckey(provId)], ver=VERIFIED[ckey(provId)]||{};
+  const live=cat?new Map(cat.items.map(m=>[m.id,m])):null;
+  const paid=new Set((p.altModels||[]).filter(m=>/💰/.test(m.tag)).map(m=>m.id));
+  const pool=new Map();
+  (p.altModels||[]).forEach((m,i)=>pool.set(m.id,{id:m.id,v:1,b:i}));
+  if(cat) cat.items.forEach(m=>{ const o=pool.get(m.id); pool.set(m.id,Object.assign({},m,o||{},{v:o?1:m.v})); });
+  Object.keys(ver).forEach(id=>{ if(!pool.has(id)) pool.set(id,{id,v:1}); });
+  const cur=modelOf(provId); if(cur&&!pool.has(cur)) pool.set(cur,{id:cur,v:VIS_RE.test(cur)?1:-1});
+  const out=[];
+  pool.forEach(m=>{
+    if(paid.has(m.id)&&!ver[m.id]) return;
+    if(p.freeOnly&&!(m.f===1||/:free$/.test(m.id)||m.id==='openrouter/free')) return;
+    let s=0;
+    if(ver[m.id]) s+=1000;
+    if(m.id===cur) s+=500;
+    if(m.b!==undefined) s+=300-m.b*10;
+    if(live&&!live.has(m.id)&&!p.listPartial) s-=600;                     // 官方列表里已经没有它了
+    if(m.v===1) s+=100; else if(m.v===0) s-=2000;
+    if(CHEAP_RE.test(m.id)) s+=30; else if(!p.freeOnly) s-=60;           // 贵的往后排
+    if(/preview|alpha|beta|exp/i.test(m.id)) s-=15;
+    if(/thinking|reason/i.test(m.id)) s-=20;
+    const n=m.id.replace(/^.*\//,'').match(/(\d+)(?:[.-](\d))?/); if(n) s+=Math.min(parseFloat(n[1]+'.'+(n[2]||0)),9)*2;
+    if(m.c) s+=Math.max(0,20-(Date.now()/1000-m.c)/(86400*20));
+    out.push({id:m.id,s,v:m.v});
+  });
+  return out.filter(m=>m.v!==0).sort((a,b)=>b.s-a.s).map(m=>m.id);
 }
 
+/* ════════ ④ 三种接口协议 + 参数自动协商 ════════
+   同一套参数没法通吃：有的只认 max_completion_tokens，有的不许传 temperature，
+   关闭思考的写法也各不相同。这里先用该厂商文档里的写法，被拒绝时按报错调整后重发，
+   并记住每个模型的结果，下次一次成功。 */
+const THINK_RULES = [
+  [/(^|\.)openai\.com$/,        [{reasoning_effort:'none'},{reasoning_effort:'low',_nt:1},{_nt:1}]],
+  [/(^|\.)openrouter\.ai$/,     [{reasoning:{enabled:false}},{reasoning:{effort:'low'}},{}]],
+  [/bigmodel\.cn$|(^|\.)z\.ai$|volces\.com$|moonshot\.(cn|ai)$|cloudmaas\.com$|tencentmaas\.com$/, [{thinking:{type:'disabled'}},{}]],
+  [/agnes-ai\.(com|cn)$|nvidia\.com$/, [{chat_template_kwargs:{enable_thinking:false}},{}]],
+  [/aliyuncs\.com$|siliconflow\.(cn|com)$|modelscope\.cn$/, [{enable_thinking:false},{}]],
+  [/groq\.com$/,                [{reasoning_effort:'none'},{}]]
+];
+const PROTO = {
+  openai: {
+    thinks: host=>{ const r=THINK_RULES.find(x=>x[0].test(host)); return r?r[1]:[{}]; },
+    build(x){
+      const img={type:'image_url',image_url:{url:`data:${x.mime};base64,${x.b64}`}}, txt={type:'text',text:x.prompt};
+      const body={model:x.model,messages:[{role:'user',content:x.p.imageFirst?[img,txt]:[txt,img]}]};
+      body[x.q.t||(/(^|\.)openai\.com$/.test(x.host)?'max_completion_tokens':'max_tokens')]=x.mt;
+      if(!x.q.nt&&!x.think._nt) body.temperature=0;
+      Object.keys(x.think).forEach(k=>{ if(k[0]!=='_') body[k]=x.think[k]; });
+      return {url:x.ep,body};
+    },
+    read(d){
+      const c=(d.choices&&d.choices[0])||{}, m=c.message||{};
+      const text=Array.isArray(m.content)?m.content.map(p=>p&&p.type==='text'?p.text:'').join(''):(m.content||'');
+      return {text, reasoned:!!(m.reasoning_content||m.reasoning), cut:c.finish_reason==='length',
+              blocked:c.finish_reason==='content_filter'||(m.refusal&&!text)?(m.refusal||'内容被安全策略拦截'):''};
+    }
+  },
+  gemini: {
+    thinks: (host,model)=>/gemini-(1|2)/.test(model)?[{thinkingBudget:0},{}]:[{thinkingLevel:'LOW'},{}],
+    build(x){
+      const g={maxOutputTokens:x.mt};
+      if(!x.q.nj) g.responseMimeType='application/json';
+      if(/gemini-(1|2)/.test(x.model)&&!x.q.nt) g.temperature=0;             // 3.x 起不再支持自定义 temperature
+      if(Object.keys(x.think).length) g.thinkingConfig=x.think;
+      const url=/:generateContent/.test(x.ep)?x.ep:x.ep.replace(/\/$/,'')+'/'+x.model+':generateContent';
+      return {url,body:{contents:[{role:'user',parts:[{text:x.prompt},{inline_data:{mime_type:x.mime,data:x.b64}}]}],generationConfig:g}};
+    },
+    read(d){
+      const c=(d.candidates&&d.candidates[0])||{}, parts=(c.content&&c.content.parts)||[];
+      const br=(d.promptFeedback&&d.promptFeedback.blockReason)||(/SAFETY|PROHIBITED|BLOCKLIST|RECITATION|SPII/.test(c.finishReason||'')?c.finishReason:'');
+      return {text:parts.filter(p=>!p.thought).map(p=>p.text||'').join(''),
+              reasoned:!!(d.usageMetadata&&d.usageMetadata.thoughtsTokenCount), cut:c.finishReason==='MAX_TOKENS', blocked:br};
+    }
+  },
+  anthropic: {
+    thinks: host=>host==='api.anthropic.com'?[{output_config:{effort:'low'}},{}]:[{}],
+    build(x){
+      const body={model:x.model,max_tokens:x.mt,messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:x.mime,data:x.b64}},{type:'text',text:x.prompt}]}]};
+      if(x.host!=='api.anthropic.com'&&!x.q.nt) body.temperature=0;           // 官方接口已移除 temperature
+      return {url:x.ep,body:Object.assign(body,x.think)};
+    },
+    read(d){
+      if(!d.content&&d.choices) return PROTO.openai.read(d);                 // 有的网关会返回 OpenAI 格式
+      return {text:(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''),
+              reasoned:(d.content||[]).some(c=>/thinking/.test(c.type)), cut:d.stop_reason==='max_tokens',
+              blocked:d.stop_reason==='refusal'?'模型拒绝了这次请求':''};
+    }
+  }
+};
+function protoOf(p){ return p.apiType==='gemini'?PROTO.gemini:(p.apiType==='anthropic-custom'?PROTO.anthropic:PROTO.openai); }
+/* 有些模型把思考过程写在正文里，去掉它，避免把草稿当成识别结果 */
+function stripThink(t){
+  let s=String(t||'').replace(/<think(ing)?>[\s\S]*?<\/think(ing)?>/gi,'');
+  const i=s.search(/<\/think(ing)?>/i); if(i>=0) s=s.slice(i).replace(/^<\/think(ing)?>/i,'');
+  if(/^\s*<think(ing)?>/i.test(s)) s='';
+  return s.trim();
+}
+/* 从报错里读出允许的最大输出，例如「限制数值范围[1,1024]」「less than or equal to 4096」 */
+function parseMaxTokCap(msg){
+  if(!/max_?(completion_|output_)?tokens/i.test(msg||'')) return 0;
+  let m=msg.match(/\[\s*\d+\s*[,，]\s*(\d+)\s*\]/); if(m) return parseInt(m[1],10);
+  m=msg.match(/(?:最大|至多|不得超过|不能超过|maximum(?:\s+of)?|at most|less than or equal to|up to|<=)\D{0,12}(\d{2,7})/i);
+  return m?parseInt(m[1],10):0;
+}
+const QUIRKS = lsJSON('phck_quirks', {});   // {主机|模型:{t参数名 nt不传temperature k关闭思考写法序号 nj不传JSON模式 cap上限 mt输出额度}}
+function maxCap(provId, model, q){
+  const p=PROVIDERS[provId], fixed=p.maxTokensByModel&&p.maxTokensByModel[model];
+  const c=CATALOG[ckey(provId)], it=c&&c.items.find(m=>m.id===model);
+  return Math.min(q.cap||1e9, fixed||1e9, (it&&it.o)||1e9);
+}
+/* 按报错改参数；改得动返回 true（重发），改不动返回 false（如实报错） */
+function adjustParams(q, raw, x){
+  const m=String(raw||''), g=x.body.generationConfig||x.body;
+  if('max_tokens' in g&&/max_completion_tokens/i.test(m)){ q.t='max_completion_tokens'; return true; }
+  if('max_completion_tokens' in g&&/max_completion_tokens/i.test(m)&&/unknown|unrecogni|unsupported|extra|not (allowed|permitted|supported)/i.test(m)&&q.t!=='max_tokens'){ q.t='max_tokens'; return true; }
+  const cap=parseMaxTokCap(m); if(cap>0&&cap<x.mt){ q.cap=cap; return true; }
+  if(x.prevMt&&x.mt>x.prevMt&&/max_?(completion_|output_)?tokens|maxOutputTokens/i.test(m)){ q.cap=x.prevMt; return true; }
+  if('temperature' in g&&/temperature|top_p|sampling/i.test(m)){ q.nt=1; return true; }
+  if(g.responseMimeType&&/json|mime/i.test(m)){ q.nj=1; return true; }
+  const left=(q.k||0)<x.thinks.length-1;
+  if(left&&/think|reason|chat_template|output_config|effort|unknown|unrecogni|unexpected|extra (fields|inputs)|additional propert|unsupported|not support|不支持/i.test(m)){ q.k=(q.k||0)+1; return true; }
+  if(!q.min&&(left||'temperature' in g)&&!/image|图片|图像|base64/i.test(m)){ q.min=1; q.nt=1; q.k=x.thinks.length-1; return true; }  // 报错没说清楚 → 退到最简参数再试一次
+  return false;
+}
+async function runModel(provId, key, b64, mime, prompt, model, timeout){
+  const p=PROVIDERS[provId], ep=endpointOf(provId), host=hostOf(ep), proto=protoOf(p), thinks=proto.thinks(host,model);
+  const qk=host+'|'+model, q=Object.assign({},QUIRKS[qk]||{});
+  const keep=()=>{ if(JSON.stringify(q)!==JSON.stringify(QUIRKS[qk]||{})){ QUIRKS[qk]=q; lsSave('phck_quirks',QUIRKS); } };
+  let grew=false, prevMt=0;
+  for(let step=0;step<8;step++){
+    const cap=maxCap(provId,model,q), mt=Math.min(q.mt||p.maxTokens||8192,cap);
+    const req=proto.build({p,ep,host,model,prompt,b64,mime,mt,q,think:thinks[Math.min(q.k||0,thinks.length-1)]});
+    let r=await aiFetch(req.url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},authHeaders(provId,key)),body:JSON.stringify(req.body)},{timeout,prefer:p.prefer});
+    let d=null;
+    if(r.ok){
+      d=parseBody(r);
+      const e=d.error||(d.choices&&d.choices[0]&&d.choices[0].error);        // 有的服务用 200 状态码返回错误
+      if(e) r=Object.assign({},r,{ok:false,status:Number(e.code)>=400?Number(e.code):400,text:JSON.stringify({error:e})});
+    }
+    if(!r.ok){
+      const err=httpErr(r,p,provId,model,key);
+      if(err.kind==='param'&&adjustParams(q,err.raw,{body:req.body,mt,prevMt,thinks})) continue;
+      throw err;
+    }
+    const o=proto.read(d), text=stripThink(o.text);
+    if(o.blocked&&!text) throw aiErr('blocked','服务商拦截了这次请求：'+o.blocked);
+    if(text&&!o.cut){ keep(); return text; }
+    /* 输出额度被思考用光，或字段太多没写完 → 加大额度重发一次 */
+    if((o.cut||o.reasoned)&&!grew){ const next=Math.min(mt*4,32768,cap); grew=true; if(next>mt){ prevMt=mt; q.mt=next; continue; } }
+    keep();
+    if(text) throw aiErr('truncated','输出被截断：模型「'+model+'」单次最多输出 '+mt+' token，这一页没写完。',{partial:text});
+    throw aiErr('empty', o.cut||o.reasoned ? '模型「'+model+'」把输出额度全用在思考上，没有给出结果。\n💡 请换一个不带推理的模型。' : '模型「'+model+'」没有返回内容。');
+  }
+  throw aiErr('param','模型「'+model+'」一直拒绝请求参数，请换一个模型。');
+}
+function callOnce(provId, b64, mime, prompt, model, timeout){
+  const key=keyOf(provId);
+  return withSites(provId,()=>runModel(provId,key,b64,mime,prompt,model,timeout));
+}
+
+/* ════════ ⑤ 下架自愈与重试 ════════ */
+/* 自动降级的候选：只含免费 / 默认 / 实测过的模型，不会自动切到标了 💰 的付费模型 */
+function modelChain(provId, primary){
+  const p=PROVIDERS[provId], cat=CATALOG[ckey(provId)], live=cat&&!p.listPartial?new Set(cat.items.map(m=>m.id)):null;
+  const out=[savedModelOf(provId)].concat(p.fallbackModels||[], Object.keys(VERIFIED[ckey(provId)]||{}), (p.altModels||[]).filter(m=>!/💰/.test(m.tag)).map(m=>m.id));
+  return [...new Set(out)].filter(id=>id&&id!==primary&&(!live||live.has(id)||id==='openrouter/free')).slice(0,3);
+}
+/* 没有人确认时，只允许自动换到免费、默认、实测过或低价档的模型，绝不自动换到贵的 */
+function autoAllowed(provId, id){
+  const p=PROVIDERS[provId];
+  return !!(p.freeOnly||(VERIFIED[ckey(provId)]||{})[id]||(p.altModels||[]).some(m=>m.id===id&&!/💰/.test(m.tag))||CHEAP_RE.test(id));
+}
+const CUT_MEMO = {};             // 某模型写不下多长的提示词、换谁写得下，记住后同类页面直接用后者
+let _aiPartial = false;          // 上一次结果是否被截断（供识别流程标记该页）
+function noteSwitch(provId, from, to, why){
+  toast('「'+from+'」'+why+'，已换到「'+to+'」');
+  try{ if(cfg.prov===provId){ renderModelOptions(); updateAiStatus(); } }catch(_){ }
+}
+async function callAI(b64, mime, prompt, opt){
+  opt=opt||{}; _aiPartial=false;
+  const provId=cfg.prov; if(provId==='custom') syncCustomProvider();
+  const p=PROVIDERS[provId];
+  if(!endpointOf(provId)) throw aiErr('config','请先在设置里填写接口地址');
+  if(!keyOf(provId)) throw aiErr('nokey','请先在设置里填写 API Key');
+  let primary=modelOf(provId), err=null;
+  const memo=CUT_MEMO[provId+'|'+primary]; if(memo&&prompt.length>=memo.len) primary=memo.to;
+  if(primary){
+    try{ return await callOnce(provId,b64,mime,prompt,primary); }
+    catch(e){ err=e; }
+  } else err=aiErr('model','还没有选择模型');
+
+  /* 没写完：换一个输出上限更大的模型试一次；仍不行就返回已有部分，并标记这一页 */
+  if(err.kind==='truncated'){
+    const big=modelChain(provId,primary).find(id=>!(p.maxTokensByModel&&p.maxTokensByModel[id]));
+    if(big&&!opt.noChain){
+      try{ const t=await callOnce(provId,b64,mime,prompt,big); CUT_MEMO[provId+'|'+primary]={len:prompt.length,to:big}; return t; }catch(_){ }
+    }
+    _aiPartial=true; toast('这一页的输出被截断，可能漏了字段，请重点核对'); return err.partial;
+  }
+  const perModelQuota=err.kind==='daily'&&provId!=='openrouter';             // OpenRouter 的每日额度按账户算，换模型没用
+  if(!(['model','rate','busy','timeout'].includes(err.kind)||perModelQuota)) throw err;
+  if(opt.noChain&&err.kind!=='model') throw err;
+
+  const tried=new Set([primary]);
+  const attempt=async ids=>{
+    for(const id of ids){
+      if(!id||tried.has(id)) continue; tried.add(id);
+      try{
+        const t=await callOnce(provId,b64,mime,prompt,id);
+        if(err.kind==='model'){ setModel(provId,id); if(primary) dropModel(provId,primary); }   // 已下架 → 永久换掉
+        else TEMP_MODEL[provId]={id,until:Date.now()+10*60*1000};                                // 只是忙 → 临时换 10 分钟
+        if(primary) noteSwitch(provId,primary,id,err.kind==='model'?'已不可用':'暂时繁忙或超限');
+        return t;
+      }catch(e2){
+        if(e2.kind==='truncated'){ _aiPartial=true; return e2.partial; }
+        if(['auth','region','proxy','network','config'].includes(e2.kind)) throw e2;
+      }
+    }
+    return null;
+  };
+  let got=await attempt(modelChain(provId,primary));
+  if(got!==null) return got;
+  if(err.kind==='model'){                                                     // 内置备选也没了 → 现拉最新列表，从里面挑
+    try{ await fetchCatalog(provId); }catch(_){ }
+    for(const id of rankModels(provId).filter(id=>!tried.has(id)&&autoAllowed(provId,id)).slice(0,4)){
+      try{                                                                    // 先过「读出 42」这一关，防止换上不读图、只会编造的模型
+        if(!/42/.test(String(await callOnce(provId,TEST_JPEG_B64,'image/jpeg',TEST_PROMPT,id,60000)))) continue;
+        markVerified(provId,id);
+      }catch(e2){ if(['auth','region','proxy','network','config'].includes(e2.kind)) throw e2; continue; }
+      got=await attempt([id]); if(got!==null) return got;
+    }
+    err.message+='\n没有找到可以放心自动替换的低价模型，请到设置里点「拉取最新模型」自己选一个。';
+  }
+  if(err.kind==='model') err._noRetry=true;
+  if(tried.size>1) err.message+='\n（另外 '+(tried.size-1)+' 个备选模型也没成功）';
+  throw err;
+}
 async function callWithRetry(prompt,b64,mime){
+  const max=cfg.prov==='openrouter'?1:3;                                      // OpenRouter 失败的请求也占每日次数，少重试
   let last;
-  for(let a=0;a<=3;a++){
-    try{return await callAI(b64,mime,prompt);}
+  for(let a=0;a<=max;a++){
+    try{ return await callAI(b64,mime,prompt,{noChain:a>0}); }
     catch(e){
       last=e;
-      const msg=e.message||'';
-      if(e._noRetry)throw e;                     // callAI 已把所有备选模型试完了
-      if(errFatal(msg))throw e;                  // Key/权限/欠费：重试无意义
-      if(/balance|insufficient|不支持|invalid_request/i.test(msg))throw e;
-      const r=/rate|too many|429|overload|529|busy|繁忙|排队|503|502|504/i.test(msg);
-      const s=/5\d\d|server|timeout|超时/i.test(msg);
-      if((r||s)&&a<3){await sleep((r?5000:2500)*(a+1));continue;}
-      throw e;
+      const again={rate:max,busy:max,timeout:1,network:1,empty:1}[e.kind]||0;
+      if(e._noRetry||a>=again) throw e;
+      await sleep(e.retryAfter?e.retryAfter*1000:(e.kind==='rate'||e.kind==='busy'?5000:2500)*(a+1));
     }
   }
   throw last;
+}
+/* 拿测试图实打：能读出 42 才算可用 */
+async function findWorkingModel(provId, limit, onStep, stop){
+  const bad=[]; let listErr=null;
+  if(onStep) onStep('正在拉取最新模型列表…','');
+  try{ await fetchCatalog(provId); }
+  catch(e){ listErr=e; if(['auth','region','config','nokey'].includes(e.kind)) return {err:e,bad}; }
+  const list=rankModels(provId).slice(0,limit);
+  for(let i=0;i<list.length;i++){
+    if(stop&&stop()) return {stopped:true,bad};
+    if(onStep) onStep('实测第 '+(i+1)+' / '+list.length+' 个',list[i]);
+    try{
+      const t=String(await callOnce(provId,TEST_JPEG_B64,'image/jpeg',TEST_PROMPT,list[i],60000));
+      if(/42/.test(t)){ markVerified(provId,list[i]); return {model:list[i],bad}; }
+      bad.push({id:list[i],why:'能连通，但读不出图里的数字'});
+    }catch(e){
+      if(['auth','region','network','proxy','config'].includes(e.kind)||(e.kind==='daily'&&provId==='openrouter')) return {err:e,bad};
+      if(e.kind==='model') dropModel(provId,list[i]);
+      bad.push({id:list[i],why:String(e.message).split('\n')[0].slice(0,60)});
+    }
+  }
+  return {bad,err:list.length?null:(listErr||aiErr('model','没有找到能读图的模型，请手动填写模型 ID'))};
+}
+
+/* ════════ ⑥ 设置面板 ════════ */
+/* 连接测试图：128×128 白底黑框，框内数字 42。能读对才算「能读图」 */
+const TEST_JPEG_B64 = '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';
+const TEST_PROMPT = '这是连接测试。图片方框里有一个两位数，请只回复这个数字本身，不要输出任何其他内容。';
+
+function openSet(){ selectProv(cfg.prov,true); $('setBg').classList.add('on'); }
+function closeSet(){ $('setBg').classList.remove('on'); }
+const PROV_ORDER=['agnes','gemini','zhipu','nvidia','openrouter','openai','custom'];
+function renderSetTabs(){
+  const host=$('setTabs'); if(!host) return; host.innerHTML='';
+  PROV_ORDER.forEach(id=>{
+    const p=PROVIDERS[id], b=document.createElement('button');
+    b.className='set-tab'+(id===cfg.prov?' on':'');
+    b.innerHTML=p.emoji+' '+esc(p.name)+(p.badges[0]?'<span class="b">'+esc(p.badges[0])+'</span>':'');
+    b.onclick=()=>selectProv(id,true);
+    host.appendChild(b);
+  });
+}
+/* 下拉框分组：实测可用 / 推荐 / 在线列表。在线列表来自实时拉取，不写死 */
+function renderModelOptions(){
+  const provId=cfg.prov, p=PROVIDERS[provId], sel=$('setModel'), inp=$('setModelCustom'), dl=$('setModelList'); if(!sel) return;
+  if(provId==='custom') syncCustomProvider();
+  const cur=savedModelOf(provId), cat=CATALOG[ckey(provId)], ver=VERIFIED[ckey(provId)]||{};
+  const live=cat?new Map(cat.items.map(m=>[m.id,m])):null, used=new Set();
+  sel.innerHTML='';
+  const group=(label,rows)=>{
+    rows=rows.filter(r=>r.id&&!used.has(r.id)); if(!rows.length) return;
+    const g=document.createElement('optgroup'); g.label=label;
+    rows.forEach(r=>{ used.add(r.id); const o=document.createElement('option'); o.value=r.id; o.textContent=r.id+(r.desc?'  —  '+r.desc:''); g.appendChild(o); });
+    sel.appendChild(g);
+  };
+  const altDesc={}; (p.altModels||[]).forEach(m=>altDesc[m.id]=m.desc);
+  group('实测能读图',Object.keys(ver).sort((a,b)=>ver[b]-ver[a]).map(id=>({id,desc:altDesc[id]||''})));
+  group('推荐',(p.altModels||[]).map(m=>({id:m.id,desc:m.desc+(live&&!live.has(m.id)?(p.listPartial?'':' · ⚠ 在线列表里没有'):'')})));
+  if(cat){
+    const by=(a,b)=>(b.c||0)-(a.c||0), items=cat.items.slice().sort(by), show=m=>({id:m.id});
+    if(p.freeOnly){ group('在线列表 · 免费 · 能读图',items.filter(m=>m.f).map(show)); group('在线列表 · 付费 · 能读图',items.filter(m=>!m.f).slice(0,60).map(show)); }
+    else { group('在线列表 · 能读图',items.filter(m=>m.v===1).slice(0,80).map(show)); group('在线列表 · 未标注能否读图',items.filter(m=>m.v===-1).slice(0,60).map(show)); }
+  }
+  if(cur&&!used.has(cur)) group('当前填写',[{id:cur}]);
+  sel.style.display=sel.options.length?'':'none';
+  if(cur) sel.value=cur;
+  if(dl) dl.innerHTML=(cat?cat.items:[]).map(m=>'<option value="'+esc(m.id)+'"></option>').join('');
+  if(inp){ inp.value=sel.value===cur&&used.has(cur)&&provId!=='custom'?'':cur; inp.placeholder='或直接输入 / 搜索模型 ID'; }
+  renderPullInfo();
+}
+function ago(ts){ const m=Math.round((Date.now()-ts)/60000); return m<1?'刚刚':m<60?m+' 分钟前':m<1440?Math.round(m/60)+' 小时前':Math.round(m/1440)+' 天前'; }
+function renderPullInfo(msg,cls){
+  const el=$('setPullRes'); if(!el) return;
+  const cat=CATALOG[ckey(cfg.prov)], p=PROVIDERS[cfg.prov];
+  el.className='set-pullres'+(cls?' '+cls:'');
+  if(msg){ el.textContent=msg; return; }
+  if(!cat){ el.textContent=p.listNoKey?'还没有拉取过在线列表':'填好 Key 后可以拉取在线列表'; return; }
+  const v=cat.items.filter(m=>m.v===1).length, f=p.freeOnly?cat.items.filter(m=>m.f).length:0;
+  el.textContent=ago(cat.ts)+'更新：在线共 '+cat.total+' 个模型，'+v+' 个能读图'+(f?'（免费 '+f+' 个）':'')+(cfg.prov==='zhipu'?'；免费模型见「推荐」':'');
+}
+/* 拉取最新模型。manual=false 时是后台静默刷新，失败不打扰 */
+const _pulling={};
+async function pullModels(manual){
+  const provId=cfg.prov;
+  if(manual!==false&&!commitKey()) return;
+  if(_pulling[provId]) return; _pulling[provId]=true;
+  const btn=$('setPullBtn'); if(btn) btn.disabled=true;
+  renderPullInfo('正在拉取…','run');
+  try{
+    const cat=await fetchCatalog(provId);
+    if(cfg.prov===provId){
+      renderModelOptions(); updateAiStatus();
+      const cur=savedModelOf(provId), p=PROVIDERS[provId];
+      if(manual!==false) toast('已拉取 '+cat.total+' 个模型');
+      if(cur&&!p.listPartial&&cat.items.length&&!cat.items.some(m=>m.id===cur)&&!(VERIFIED[ckey(provId)]||{})[cur])
+        renderPullInfo('当前模型「'+cur+'」不在最新列表里，可能已下架，建议点「自动挑选可用模型」','bad');
+    }
+  }catch(e){ if(cfg.prov===provId) renderPullInfo(manual!==false?('拉取失败：'+e.message):'', manual!==false?'bad':''); }
+  finally{ _pulling[provId]=false; if(btn) btn.disabled=false; }
+}
+function maybeAutoPull(){
+  const id=cfg.prov, p=PROVIDERS[id], cat=CATALOG[ckey(id)];
+  if(!endpointOf(id)||(!keyOf(id)&&!p.listNoKey)) return;
+  if(cat&&Date.now()-cat.ts<24*3600*1000) return;
+  pullModels(false);
+}
+function onSetModel(){ setModel(cfg.prov,$('setModel').value); if($('setModelCustom')) $('setModelCustom').value=cfg.prov==='custom'?$('setModel').value:''; updateAiStatus(); }
+function onSetModelCustom(){ const v=($('setModelCustom').value||'').trim(); setModel(cfg.prov,v); updateAiStatus(); }
+function onSetSkipBlank(){ const el=$('setSkipBlank'); cfg.skipBlank=el?!!el.checked:true; localStorage.setItem('phck_skipblank',cfg.skipBlank?'1':'0'); toast(cfg.skipBlank?'空白页将自动跳过':'空白页也会送去识别'); }
+function onSetProxyMode(){ cfg.proxy=$('setProxyMode').value; localStorage.setItem('phck_proxy',cfg.proxy); updateProxyHint(); updateAiStatus(); }
+async function recheckProxy(){ const el=$('setProxyHint'); if(el) el.textContent='正在检测…'; await ensureProxy(true); toast(PROXY.ok?'代理可用':'没有检测到代理'); }
+function updateProxyHint(){
+  const el=$('setProxyHint'); if(!el) return;
+  let s;
+  if(!PROXY.checked) s='正在检测本站是否部署了代理…';
+  else if(PROXY.ok) s='<b class="ok">代理已生效</b>（版本 '+esc(PROXY.version)+(PROXY.colo?'，机房 '+esc(PROXY.colo):'')+'）';
+  else if(PROXY.legacy) s='<b class="bad">代理文件是旧版</b>，请用新的 <code>functions/api/[[path]].js</code> 覆盖后重新部署。';
+  else if(location.protocol==='file:') s='页面是从本地文件打开的，只能直连。部署到 Cloudflare Pages 后代理会自动生效。';
+  else s='<b class="bad">没有检测到代理</b>，NVIDIA 等不允许网页直接调用的服务会连不上。请把 <code>functions/api/[[path]].js</code> 一起部署。';
+  if(PROXY.checked){
+    if(cfg.proxy==='on'&&!PROXY.ok) s+=' <b class="bad">你选了「只走代理」，请改回「自动」。</b>';
+    const ep=endpointOf(cfg.prov);
+    if(ep) s+=' 当前服务先走<b>'+(routePlan(ep,PROVIDERS[cfg.prov].prefer)[0]==='proxy'?'代理':'直连')+'</b>。';
+    s+=' <a href="#" onclick="recheckProxy();return false">重新检测</a>';
+  }
+  el.innerHTML=s;
+}
+function selectProv(id, pull){
+  if(!PROVIDERS[id]) id='zhipu';
+  cfg.prov=id; localStorage.setItem('phck_prov',id);
+  const p=PROVIDERS[id];
+  if(id==='custom') syncCustomProvider();
+  renderSetTabs();
+  if($('setKey')) $('setKey').value=cfg.keys[id]||'';
+  if($('setCustomBox')) $('setCustomBox').style.display=id==='custom'?'':'none';
+  if(id==='custom'&&$('setCustomBase')){
+    const c=cfg.custom||{};
+    $('setCustomBase').value=c.endpoint||''; $('setCustomType').value=c.apiType||'openai';
+    $('setCustomAuth').value=c.authStyle||'bearer'; $('setCustomHeaders').value=c.extraHeaders||''; $('setCustomPreset').value='';
+  }
+  renderModelOptions();
+  if($('setGuide')) $('setGuide').innerHTML=p.guide;
+  setTestResult('',''); updateAiStatus();
+  if($('setSkipBlank')) $('setSkipBlank').checked=!!cfg.skipBlank;
+  if($('setProxyMode')) $('setProxyMode').value=cfg.proxy||'auto';
+  updateProxyHint();
+  if(pull) maybeAutoPull();
+}
+function applyCustomPreset(){
+  const c=CUSTOM_PRESETS[$('setCustomPreset').value]; if(!c) return;
+  $('setCustomBase').value=c.ep; $('setCustomType').value=c.type||'openai';
+  $('setCustomAuth').value=c.auth||'bearer'; $('setCustomHeaders').value='';
+  $('setKey').value=cfg.customKeys[hostOf(c.ep)]||'';                         // 只带出这一家自己的 Key
+  setModel('custom',c.model); saveKey(true);
+  $('setModelCustom').value=c.model;
+  setTestResult(c.auth==='none'||$('setKey').value?'':'已填好接口地址，请粘贴这家服务的 API Key','');
+  toast(c.model?'已填好接口地址和推荐模型':'已填好接口地址，模型请点「拉取最新模型」选择');
+}
+/* 把输入框里的内容存下来 */
+function saveKey(silent){
+  const v=($('setKey').value||'').trim();
+  if(cfg.prov==='custom'){
+    const type=$('setCustomType').value, ep=normalizeEndpoint($('setCustomBase').value,type), h=hostOf(ep);
+    cfg.custom={endpoint:ep,apiType:type,authStyle:$('setCustomAuth').value,extraHeaders:($('setCustomHeaders').value||'').trim()};
+    $('setCustomBase').value=ep; lsSave('so_custom',cfg.custom);
+    if(h){ if(v) cfg.customKeys[h]=v; else delete cfg.customKeys[h]; lsSave('phck_customkeys',cfg.customKeys); }
+  }
+  if(v) cfg.keys[cfg.prov]=v; else delete cfg.keys[cfg.prov];
+  lsSave('phck_keys',cfg.keys);
+  if(cfg.prov==='custom') syncCustomProvider();
+  updateAiStatus(); updateProxyHint();
+  if(!silent){ toast('已保存，只存在本机浏览器'); renderModelOptions(); if(keyOf(cfg.prov)) pullModels(false); }
+}
+/* 测试 / 拉取 / 挑选之前，先把输入框里还没保存的内容存下来 */
+function commitKey(){
+  saveKey(true);
+  if(cfg.prov==='custom'&&!PROVIDERS.custom.endpoint){ setTestResult('请先选一个快速预设，或填写接口地址','bad'); return false; }
+  if(!keyOf(cfg.prov)&&!PROVIDERS[cfg.prov].listNoKey){ setTestResult('请先填写 API Key','bad'); return false; }
+  return true;
+}
+function setTestResult(msg,cls){ const el=$('setTestRes'); if(!el)return; el.textContent=msg; el.className='set-testres'+(cls?(' '+cls):''); }
+function setBtns(dis){ ['setTestBtn','setAutoBtn'].forEach(i=>{ if($(i)) $(i).disabled=dis; }); }
+async function testConnection(){
+  if(!commitKey()) return;
+  if(!keyOf(cfg.prov)){ setTestResult('请先填写 API Key','bad'); return; }
+  const provId=cfg.prov, model=savedModelOf(provId);
+  if(!model){ setTestResult('还没有选模型，请点「自动挑选可用模型」','bad'); return; }
+  setBtns(true); setTestResult('测试中：让「'+model+'」读一张写着 42 的图…','run');
+  const t0=Date.now();
+  try{
+    const t=String(await callOnce(provId,TEST_JPEG_B64,'image/jpeg',TEST_PROMPT,model,90000)), sec=((Date.now()-t0)/1000).toFixed(1);
+    const via=routePlan(endpointOf(provId),PROVIDERS[provId].prefer)[0]==='proxy'?'代理':'直连';
+    if(/42/.test(t)){ markVerified(provId,model); renderModelOptions(); setTestResult('✅ 连接成功，「'+model+'」读图正确（'+via+'，用时 '+sec+' 秒）','ok'); }
+    else setTestResult('⚠️ 能连通，但没读对图里的数字，它回复的是：'+t.replace(/\s+/g,' ').slice(0,50)+'\n建议点「自动挑选可用模型」换一个。','bad');
+  }catch(e){ setTestResult('❌ '+e.message,'bad'); }
+  setBtns(false);
+}
+async function autoPickModel(){
+  if(!commitKey()) return;
+  if(!keyOf(cfg.prov)){ setTestResult('请先填写 API Key','bad'); return; }
+  const provId=cfg.prov; setBtns(true);
+  const r=await findWorkingModel(provId,provId==='openrouter'?4:6,(s,m)=>setTestResult(s+(m?'：'+m:''),'run'));
+  const skipped=r.bad.length?'\n跳过了：'+r.bad.slice(0,4).map(b=>b.id+'（'+b.why+'）').join('；'):'';
+  if(r.model){ setModel(provId,r.model); renderModelOptions(); updateAiStatus(); setTestResult('✅ 已选用「'+r.model+'」，能正确读图，可以开始识别'+(CHEAP_RE.test(r.model)||PROVIDERS[provId].freeOnly||(PROVIDERS[provId].altModels||[]).some(m=>m.id===r.model&&!/💰/.test(m.tag))?'':'\n⚠️ 它不是低价档，批量识别前请先核对价格')+skipped,'ok'); }
+  else { renderModelOptions(); setTestResult('❌ '+(r.err?r.err.message:'试过的模型都不能用')+skipped,'bad'); }
+  setBtns(false);
+}
+/* 全部服务体检：把填了 Key 的服务挨个跑一遍 */
+const HEALTH={running:false,abort:false};
+function renderHealth(rows,note){
+  const el=$('setHealthBox'); if(!el) return;
+  const icon={ok:'✅',bad:'❌',skip:'⚪',run:'⏳'};
+  el.innerHTML='<div class="set-note">'+esc(note)+'</div><table class="set-health">'+rows.map(r=>
+    '<tr><td>'+icon[r.st]+' <b>'+esc(PROVIDERS[r.id].name)+'</b></td><td class="m">'+esc(r.model||'')+'</td><td>'+esc(r.msg||'')+'</td><td>'+
+    (r.st==='ok'?'<a href="#" data-use="'+esc(r.id)+'">用它</a>':'')+'</td></tr>').join('')+'</table>';
+  el.querySelectorAll('[data-use]').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); selectProv(a.dataset.use); toast('已切换到 '+PROVIDERS[a.dataset.use].name); });
+}
+async function healthCheckAll(){
+  if(HEALTH.running){ HEALTH.abort=true; return; }
+  saveKey(true); HEALTH.running=true; HEALTH.abort=false; setBtns(true);
+  const btn=$('setHealthBtn'), rows=PROV_ORDER.filter(id=>id!=='custom'||PROVIDERS.custom.endpoint).map(id=>({id,st:keyOf(id)?'run':'skip',msg:keyOf(id)?'等待中':'没有填 Key，跳过'}));
+  if(btn) btn.textContent='停止体检';
+  for(const row of rows){
+    if(row.st==='skip') continue;
+    if(HEALTH.abort){ row.st='skip'; row.msg='已停止'; continue; }
+    const r=await findWorkingModel(row.id,row.id==='openrouter'?2:4,(s,m)=>{ row.msg=s; row.model=m; renderHealth(rows,'体检中，每家最多实测 4 个模型，可随时停止'); },()=>HEALTH.abort);
+    if(r.model){ row.st='ok'; row.model=r.model; row.msg='可用'; setModel(row.id,r.model); }
+    else if(r.stopped){ row.st='skip'; row.msg='已停止'; }
+    else { row.st='bad'; row.msg=(r.err?r.err.message:(r.bad[0]&&r.bad[0].why)||'没有可用模型').split('\n')[0]; }
+  }
+  HEALTH.running=false; setBtns(false); if(btn) btn.textContent='🩺 全部服务体检';
+  const n=rows.filter(r=>r.st==='ok').length;
+  renderHealth(rows,'体检完成：'+n+' 家可用'+(n?'，可用的模型已自动选好':''));
+  renderModelOptions(); updateAiStatus();
+}
+function updateAiStatus(){
+  const el=$('aiStatus'); if(!el) return;
+  const p=PROVIDERS[cfg.prov], m=getEffectiveModel()||'未选模型', temp=getEffectiveModel()!==savedModelOf(cfg.prov);
+  const ep=endpointOf(cfg.prov), viaProxy=ep&&PROXY.checked&&routePlan(ep,p.prefer)[0]==='proxy';
+  el.innerHTML='AI 服务：<b>'+esc(p.name)+'</b> · 模型 <b>'+esc(m)+'</b>'+(temp?'（临时替补）':'')+' · '+(getEffectiveKey()?'<span style="color:var(--ok)">已配置 Key</span>':'<span style="color:var(--bad)">未配置 Key</span>')+(viaProxy?' · <span style="color:var(--accent2)">同域代理</span>':'')+'<button class="gobtn" onclick="openSet()">⚙ 设置 / 测试连接</button>';
 }
 
 /* ════════════════════════════════════════════════════════════════
@@ -3350,9 +3383,9 @@ function serializeRecords(){
     id:r.id,file:r.file,srcName:r.srcName,part:r.part,partCount:r.partCount,
     pages:(r.pages||[]).map(p=>({dataUrl:p.dataUrl,b64:p.b64,mime:p.mime})),
     data:r.data,filled:r.filled,status:(r.status==='running'?'pending':r.status),err:r.err,imported:r.imported,
-    pageErrs:r.pageErrs||[],pageErrMsg:r.pageErrMsg||'',blankPages:r.blankPages||[],
+    pageErrs:r.pageErrs||[],pageErrMsg:r.pageErrMsg||'',blankPages:r.blankPages||[],cutPages:r.cutPages||[],
     /* 逐页结果一起存：刷新/重开后「重试失败页」依然只补失败的那几页 */
-    pageState:(r.pageState||[]).map(ps=>({status:ps.status,data:ps.data,err:ps.err,ink:ps.ink}))
+    pageState:(r.pageState||[]).map(ps=>({status:ps.status,data:ps.data,err:ps.err,ink:ps.ink,cut:ps.cut}))
   }));
 }
 let _saveT=null;
@@ -3588,10 +3621,11 @@ function ensurePageState(r){
   return r.pageState;
 }
 function syncPageMeta(r){
-  r.pageErrs=[]; r.blankPages=[];
+  r.pageErrs=[]; r.blankPages=[]; r.cutPages=[];
   (r.pageState||[]).forEach((ps,i)=>{
     if(ps.status==='error') r.pageErrs.push(i+1);
     else if(ps.status==='blank') r.blankPages.push(i+1);
+    else if(ps.status==='done'&&ps.cut) r.cutPages.push(i+1);
   });
   const e=(r.pageState||[]).find(ps=>ps.status==='error');
   r.pageErrMsg=e?e.err:'';
@@ -3724,7 +3758,7 @@ async function runRecord(r, mode){
     try{
       const txt=await callWithRetry(prompt, r.pages[i].b64, r.pages[i].mime||'image/jpeg');
       const p=parseModelJSON(txt);
-      if(p){ ps.status='done'; ps.data=p; ps.err=''; }
+      if(p){ ps.status='done'; ps.data=p; ps.err=''; ps.cut=_aiPartial; }
       else { ps.status='error'; ps.err='模型返回内容无法解析为 JSON'; lastErr=ps.err; }
     }catch(e){
       ps.status='error'; ps.err=((e&&e.message)||String(e)).slice(0,240); lastErr=ps.err;
@@ -3824,7 +3858,7 @@ function renderResults(){
     const imp=r.imported?' <span class="pill imp">含套对</span>':'';
     const fillTxt=r.data?(curSys.expandKey?`${(r.data[curSys.expandKey]||[]).length} 样本`:`${countFilled(r)} / ${total}`):'—';
     h+=`<tr>
-      <td>${esc(recLabel(r))}${(r.status==='error'&&r.err)?`<div style="font-size:10px;color:var(--bad);margin-top:3px;max-width:360px;white-space:normal;line-height:1.35">⚠ ${esc(r.err)}</div>`:''}${(r.status==='done'&&r.pageErrs&&r.pageErrs.length)?`<div style="font-size:10px;color:var(--warn);margin-top:3px;max-width:360px;white-space:normal;line-height:1.35">⚠ 第 ${esc(r.pageErrs.join('、'))} 页识别失败，这几页的字段留空未编造${r.pageErrMsg?('：'+esc(r.pageErrMsg)):''}<br>👉 点「↻ 重试失败页」<b>只会重跑这 ${r.pageErrs.length} 页</b>，已识别的页不动、不再花识别次数</div>`:''}${(r.blankPages&&r.blankPages.length)?`<div style="font-size:10px;color:var(--ink3);margin-top:3px;max-width:360px;white-space:normal;line-height:1.35">📃 第 ${esc(r.blankPages.join('、'))} 页整页空白（没有任何手写/勾选痕迹），已跳过，未调用 AI</div>`:''}</td>
+      <td>${esc(recLabel(r))}${(r.status==='error'&&r.err)?`<div style="font-size:10px;color:var(--bad);margin-top:3px;max-width:360px;white-space:normal;line-height:1.35">⚠ ${esc(r.err)}</div>`:''}${(r.status==='done'&&r.pageErrs&&r.pageErrs.length)?`<div style="font-size:10px;color:var(--warn);margin-top:3px;max-width:360px;white-space:normal;line-height:1.35">⚠ 第 ${esc(r.pageErrs.join('、'))} 页识别失败，这几页的字段留空未编造${r.pageErrMsg?('：'+esc(r.pageErrMsg)):''}<br>👉 点「↻ 重试失败页」<b>只会重跑这 ${r.pageErrs.length} 页</b>，已识别的页不动、不再花识别次数</div>`:''}${(r.blankPages&&r.blankPages.length)?`<div style="font-size:10px;color:var(--ink3);margin-top:3px;max-width:360px;white-space:normal;line-height:1.35">📃 第 ${esc(r.blankPages.join('、'))} 页整页空白（没有任何手写/勾选痕迹），已跳过，未调用 AI</div>`:''}${(r.cutPages&&r.cutPages.length)?`<div style="font-size:10px;color:var(--warn);margin-top:3px;max-width:360px;white-space:normal;line-height:1.35">⚠ 第 ${esc(r.cutPages.join('、'))} 页的输出被截断，后面的字段可能漏了，请重点核对，或换输出上限更大的模型后重识别</div>`:''}</td>
       <td class="k">${esc(primaryId(r))}</td>
       <td>${esc(primaryName(r))}${imp}</td>
       <td>${statPill(r)}</td>
@@ -4930,7 +4964,8 @@ applyOverrides();    // 套用本机保存的字段结构改动（内置+自建�
 syncCustomProvider();// 恢复自定义供应商端点/鉴权/模型
 renderLauncher();
 selectProv(cfg.prov);
-updateAiStatus();
+ensureProxy();
+if(_migrateNote) setTimeout(()=>toast(_migrateNote),600);
 
 </script>
 </body>
