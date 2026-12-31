@@ -1,241 +1,239 @@
 /**
- * AI 服务同域代理 v2 — Cloudflare Pages Functions
+ * AI 数据库识别系统 — Cloudflare Pages Functions 同域代理
  * 路径：functions/api/[[path]].js  →  接管所有 /api/* 请求
  *
- * 作用：把浏览器会被 CORS 拦住的 AI 接口，从同域 /api/<服务>/... 转发到真实地址。
- * 代理只做「转发 + 补必要请求头」，不保存、不改写 Key，也不解析模型列表
- * （模型列表由前端 ai-providers.js 实时拉取并归一化）。
+ * 三种用法（前端用第 1 种）：
+ *   1. /api/p/<主机名>/<原始路径>      例：/api/p/api.openai.com/v1/models
+ *      只要主机在白名单里就能转发，新增服务不用再写一条路由。
+ *   2. /api/<简称>/<原始路径>          旧版短路径，继续兼容（见 ALIASES）
+ *   3. X-Target-URL 请求头             指定完整 https 地址（同样受白名单限制）
  *
- * 与旧版相比：
- *  1. 路由表按各家官方文档重新核对，补上国际站 / 新域名（Agnes、Z.ai、硅基 .com、Moonshot .ai、百炼业务空间域名等）。
- *  2. 新增 GET /api/_ping：返回代理版本 + 路由表 + 白名单，前端据此自动探测并按需走代理（路由表只在这里维护一份）。
- *  3. 新增 /api/_relay + X-Target-URL：任意「白名单内」地址都能转发（自定义端点也能走代理）。
- *  4. 白名单改为精确主机匹配（旧版允许任意子域，太宽）；X-Target-URL 必须 https、不带账号口令、不带端口。
- *  5. CORS 预检改为回显浏览器请求的 Headers，不再因为漏列 x-goog-api-key 之类的头被拦。
- *  6. 自动补齐上游必需头：Anthropic 的 anthropic-version、GitHub Models 的 Accept / X-GitHub-Api-Version。
- *  7. 响应加 Cache-Control: no-store（模型列表与 Key 相关，不可被缓存）+ x-aix-target 便于排错。
- *  8. 可选环境变量 ALLOWED_ORIGINS（逗号分隔）：设置后只允许这些来源调用，防止被人当开放代理。
+ * 诊断：
+ *   /api/         帮助页
+ *   /api/health   JSON，前端靠它判断「本站有没有部署代理」以及请求从哪个机房发出
  *
- * 路由约定：/api/<名字>/<上游路径>  →  <ROUTES[名字]><上游路径>
- *   例：/api/groq/openai/v1/models → https://api.groq.com/openai/v1/models
+ * 可选环境变量（Pages → Settings → Variables and Secrets）：
+ *   EXTRA_HOSTS      额外允许的主机，逗号分隔，例：my-gateway.example.com
+ *   ALLOWED_ORIGINS  只允许这些网页来源跨域使用本代理，逗号分隔；不填则不限制来源
+ *
+ * 代理不保存、不打印任何 Key 和图片。
  */
 
-const ROUTES = {
-  // ── 海外 ──
-  '/api/openai/':         'https://api.openai.com/',
-  '/api/anthropic/':      'https://api.anthropic.com/',
-  '/api/gemini/':         'https://generativelanguage.googleapis.com/',
-  '/api/xai/':            'https://api.x.ai/',
-  '/api/mistral/':        'https://api.mistral.ai/',
-  '/api/groq/':           'https://api.groq.com/',                     // 前端路径自带 openai/v1/...
-  '/api/nvidia/':         'https://integrate.api.nvidia.com/',
-  '/api/openrouter/':     'https://openrouter.ai/api/',
-  '/api/github/':         'https://models.github.ai/inference/',
-  '/api/github-catalog/': 'https://models.github.ai/catalog/',         // 模型目录不在 /inference 下
-  '/api/hf/':             'https://router.huggingface.co/',
-  '/api/together/':       'https://api.together.xyz/',
-  '/api/fireworks/':      'https://api.fireworks.ai/',
-  '/api/deepinfra/':      'https://api.deepinfra.com/v1/openai/',
-  '/api/cerebras/':       'https://api.cerebras.ai/',
-  '/api/agnes/':          'https://apihub.agnes-ai.com/',              // Agnes 国际域名
-  '/api/zai/':            'https://api.z.ai/',                         // 智谱国际站 Z.ai
-  '/api/moonshot-ai/':    'https://api.moonshot.ai/',
-  '/api/siliconflow-com/':'https://api.siliconflow.com/',              // 硅基流动国际站（与 .cn 账号体系不同）
-  '/api/dashscope-intl/': 'https://dashscope-intl.aliyuncs.com/',      // 百炼 新加坡（旧域名，仍可用）
-  '/api/dashscope-us/':   'https://dashscope-us.aliyuncs.com/',
-  '/api/minimax-io/':     'https://api.minimax.io/',
+const VERSION = '2026.12.31';
+const MAX_BODY = 25 * 1024 * 1024;
 
-  // ── 国内 ──
-  '/api/agnes-cn/':       'https://apihub.agnes-ai.cn/',               // Agnes 国内域名
-  '/api/zhipu/':          'https://open.bigmodel.cn/',
-  '/api/siliconflow/':    'https://api.siliconflow.cn/',
-  '/api/dashscope/':      'https://dashscope.aliyuncs.com/',           // 百炼 北京（旧域名）；新业务空间域名走 /api/_relay
-  '/api/moonshot/':       'https://api.moonshot.cn/',
-  '/api/hunyuan/':        'https://api.hunyuan.cloud.tencent.com/',
-  '/api/modelscope/':     'https://api-inference.modelscope.cn/',
-  '/api/ark/':            'https://ark.cn-beijing.volces.com/',
-  '/api/qianfan/':        'https://qianfan.baidubce.com/',
-  '/api/ppio/':           'https://api.ppinfra.com/',
-  '/api/infini/':         'https://cloud.infini-ai.com/',
-  '/api/302/':            'https://api.302.ai/',
-  '/api/xunfei/':         'https://spark-api-open.xf-yun.com/',
-  '/api/stepfun/':        'https://api.stepfun.com/',
-  '/api/minimax/':        'https://api.minimax.chat/',
-  '/api/deepseek/':       'https://api.deepseek.com/',
+/* 允许转发的主机。子域名自动放行。 */
+const ALLOWED_HOSTS = [
+  // 设置面板里的 6 家
+  'apihub.agnes-ai.com', 'apihub.agnes-ai.cn', 'api.agnes-ai.cn',
+  'generativelanguage.googleapis.com',
+  'open.bigmodel.cn', 'api.z.ai',
+  'integrate.api.nvidia.com',
+  'openrouter.ai',
+  'api.openai.com',
+  // 「自定义 → 快速预设」里的服务
+  'api.anthropic.com',
+  'dashscope.aliyuncs.com', 'dashscope-intl.aliyuncs.com', 'dashscope-us.aliyuncs.com',
+  'ark.cn-beijing.volces.com',
+  'api.siliconflow.cn', 'api.siliconflow.com',
+  'api-inference.modelscope.cn',
+  'tokenhub.tencentmaas.com', 'tokenhub.tencentcloudmaas.com', 'tokenhub-intl.tencentcloudmaas.com',
+  'api.moonshot.cn', 'api.moonshot.ai',
+  'api.groq.com',
+  'router.huggingface.co',
+  'qianfan.baidubce.com',
+  'api.ppio.com', 'api.ppinfra.com',
+  'cloud.infini-ai.com',
+  'api.302.ai',
+  'spark-api-open.xf-yun.com',
+  // 其他常见服务
+  'api.x.ai', 'api.mistral.ai', 'api.deepseek.com', 'api.stepfun.com',
+  'api.minimaxi.com', 'api.minimax.io', 'api.minimax.chat',
+  'api.together.xyz', 'api.together.ai', 'api.fireworks.ai', 'api.deepinfra.com',
+  'api.cerebras.ai', 'api.cohere.ai',
+];
+
+/* 旧版短路径（保留兼容，前端已不再依赖） */
+const ALIASES = {
+  '/api/agnes/':       'https://apihub.agnes-ai.com/',
+  '/api/groq/':        'https://api.groq.com/',
+  '/api/nvidia/':      'https://integrate.api.nvidia.com/',
+  '/api/hunyuan/':     'https://tokenhub.tencentmaas.com/',   // 混元旧平台已停售，迁到 TokenHub
+  '/api/hf/':          'https://router.huggingface.co/',
+  '/api/deepinfra/':   'https://api.deepinfra.com/v1/openai/',
+  '/api/openrouter/':  'https://openrouter.ai/api/',
+  '/api/together/':    'https://api.together.xyz/',
+  '/api/fireworks/':   'https://api.fireworks.ai/',
+  '/api/mistral/':     'https://api.mistral.ai/',
+  '/api/openai/':      'https://api.openai.com/',
+  '/api/anthropic/':   'https://api.anthropic.com/',
+  '/api/xai/':         'https://api.x.ai/',
+  '/api/gemini/':      'https://generativelanguage.googleapis.com/',
+  '/api/dashscope/':   'https://dashscope.aliyuncs.com/',
+  '/api/moonshot/':    'https://api.moonshot.cn/',
+  '/api/stepfun/':     'https://api.stepfun.com/',
+  '/api/minimax/':     'https://api.minimaxi.com/',
+  '/api/deepseek/':    'https://api.deepseek.com/',
+  '/api/zhipu/':       'https://open.bigmodel.cn/',
+  '/api/siliconflow/': 'https://api.siliconflow.cn/',
+  '/api/modelscope/':  'https://api-inference.modelscope.cn/',
+  '/api/ark/':         'https://ark.cn-beijing.volces.com/',
+  '/api/qianfan/':     'https://qianfan.baidubce.com/',
+  '/api/ppio/':        'https://api.ppinfra.com/',
+  '/api/infini/':      'https://cloud.infini-ai.com/',
+  '/api/302/':         'https://api.302.ai/',
+  '/api/xunfei/':      'https://spark-api-open.xf-yun.com/',
+  '/api/cerebras/':    'https://api.cerebras.ai/',
 };
 
-/* 额外允许经 /api/_relay（X-Target-URL）访问的主机；ROUTES 里出现的主机自动允许 */
-const EXTRA_HOSTS = [
-  'api-inference.huggingface.co',
-  'models.inference.ai.azure.com',
-  'api.cohere.ai', 'api.cohere.com',
-  'api.together.ai',
-  'aip.baidubce.com',
-  'openrouter.ai',
-];
-/* 允许的主机后缀（必须是子域，如 ws-xxxx.cn-beijing.maas.aliyuncs.com） */
-const ALLOWED_SUFFIX = ['.maas.aliyuncs.com'];
+/* 已停服的服务：直接说清楚，别让人对着 404 猜 */
+const RETIRED = {
+  '/api/github/':         'GitHub Models 已于 2026-07-30 停止服务，请改用其他服务',
+  '/api/github-catalog/': 'GitHub Models 已于 2026-07-30 停止服务，请改用其他服务',
+};
+const RETIRED_HOSTS = {
+  'models.github.ai':              'GitHub Models 已于 2026-07-30 停止服务',
+  'models.inference.ai.azure.com': 'GitHub Models 已于 2026-07-30 停止服务',
+  'api.hunyuan.cloud.tencent.com': '腾讯混元旧平台已迁移，请改用 tokenhub.tencentmaas.com（需在 TokenHub 重新申请 Key）',
+};
 
-const ALLOWED_EXACT = new Set(EXTRA_HOSTS);
-for (const root of Object.values(ROUTES)) ALLOWED_EXACT.add(new URL(root).hostname);
+const list = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
 
-const PROXY_VERSION = 2;
-
-function hostAllowed(h) {
-  h = String(h || '').toLowerCase();
-  return ALLOWED_EXACT.has(h) || ALLOWED_SUFFIX.some(s => h.endsWith(s));
+function originAllowed(request, env) {
+  const allow = list(env && env.ALLOWED_ORIGINS);
+  const origin = request.headers.get('Origin');
+  if (!allow.length || !origin) return true;
+  return origin === new URL(request.url).origin || allow.includes(origin);
 }
 
 function corsHeaders(request) {
-  const asked = request && request.headers.get('Access-Control-Request-Headers');
   return {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': asked ||
-      'Content-Type, Authorization, Accept, X-Target-URL, x-api-key, x-goog-api-key, anthropic-version, anthropic-beta, X-GitHub-Api-Version',
-    'Access-Control-Expose-Headers': 'x-aix-target, x-aix-proxy, retry-after, x-request-id',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers':
+      (request && request.headers.get('Access-Control-Request-Headers')) ||
+      'Content-Type, Authorization, X-Target-URL, x-api-key, x-goog-api-key, anthropic-version, anthropic-beta, HTTP-Referer, X-Title',
+    'Access-Control-Expose-Headers': 'X-AI-Proxy, X-Proxy-Colo, Retry-After, X-RateLimit-Reset',
     'Access-Control-Max-Age': '86400',
-    'Vary': 'Access-Control-Request-Headers',
   };
 }
 
-function jsonResponse(obj, status, request, extraHeaders = {}) {
-  return new Response(JSON.stringify(obj), {
+function baseHeaders(request) {
+  const cf = request.cf || {};
+  return { ...corsHeaders(request), 'X-AI-Proxy': VERSION, 'X-Proxy-Colo': String(cf.colo || '') };
+}
+
+function json(request, data, status = 200) {
+  return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      ...corsHeaders(request),
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'x-aix-proxy': String(PROXY_VERSION),
-      ...extraHeaders,
-    },
+    headers: { ...baseHeaders(request), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
+const fail = (request, message, status = 400, extra = {}) =>
+  json(request, { error: { message, type: 'proxy_error', ...extra } }, status);
 
-/* 代理自身产生的错误统一带 x-aix-proxy-error，前端据此区分「代理出错」与「上游出错」 */
-function proxyError(message, status, request, extra = {}) {
-  return jsonResponse({ error: message, proxy: true, ...extra }, status, request, { 'x-aix-proxy-error': '1' });
-}
+/* 把请求路径换算成真实目标地址；返回 {url} 或 {error,status} */
+function resolveTarget(url, request) {
+  const path = url.pathname;
 
-/* 校验自定义目标：https、无账号口令、无自定义端口、主机在白名单内 */
-function validateTarget(raw) {
-  let u;
-  try { u = new URL(raw); } catch { return { error: '无效的目标 URL: ' + raw }; }
-  if (u.protocol !== 'https:') return { error: '目标必须是 https' };
-  if (u.username || u.password) return { error: '目标 URL 不能带账号口令' };
-  if (u.port) return { error: '目标 URL 不能指定端口' };
-  if (!hostAllowed(u.hostname)) return { error: `域名 ${u.hostname} 不在白名单中`, status: 403 };
-  return { url: u.toString() };
-}
-
-const DROP_EXACT = new Set(['host', 'origin', 'referer', 'x-target-url', 'connection', 'cdn-loop', 'true-client-ip', 'x-real-ip']);
-
-function buildUpstreamHeaders(request, targetHost) {
-  const h = new Headers();
-  for (const [key, value] of request.headers) {
-    const k = key.toLowerCase();
-    if (DROP_EXACT.has(k) || k.startsWith('cf-') || k.startsWith('x-forwarded-') || k.startsWith('sec-')) continue;
-    h.set(key, value);
+  for (const prefix in RETIRED) {
+    if (path.startsWith(prefix)) return { error: RETIRED[prefix], status: 410 };
   }
-  // 补齐上游必需头（前端没带时才补）
-  if (targetHost === 'api.anthropic.com' && !h.has('anthropic-version')) h.set('anthropic-version', '2023-06-01');
-  if (targetHost === 'models.github.ai') {
-    if (!h.has('accept') || h.get('accept') === '*/*') h.set('accept', 'application/vnd.github+json');
-    if (!h.has('x-github-api-version')) h.set('x-github-api-version', '2022-11-28');
+  if (path.startsWith('/api/p/')) {
+    const rest = path.slice('/api/p/'.length);
+    const i = rest.indexOf('/');
+    if (i <= 0) return { error: '路径格式应为 /api/p/<主机名>/<原始路径>', status: 400 };
+    return { url: 'https://' + rest.slice(0, i) + rest.slice(i) + url.search };
   }
-  return h;
+  for (const prefix in ALIASES) {
+    if (path.startsWith(prefix)) return { url: ALIASES[prefix] + path.slice(prefix.length) + url.search };
+  }
+  const header = request.headers.get('X-Target-URL');
+  if (header) return { url: header };
+  return { error: '没有匹配的路由。用 /api/p/<主机名>/<原始路径>，或带上 X-Target-URL 请求头', status: 404 };
 }
+
+/* 不该转给上游的请求头：逐跳头、浏览器标记、Cloudflare 注入头、本站 Cookie */
+const DROP_HEADERS = new Set([
+  'host', 'origin', 'referer', 'cookie', 'connection', 'content-length', 'transfer-encoding',
+  'accept-encoding', 'x-target-url', 'x-real-ip', 'x-forwarded-for', 'x-forwarded-proto',
+  'x-forwarded-host', 'cdn-loop', 'priority', 'upgrade-insecure-requests', 'dnt',
+]);
 
 export async function onRequest(context) {
   const { request, env } = context;
-  const url = new URL(request.url);
 
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders(request) });
   }
+  if (!originAllowed(request, env)) return fail(request, '此来源不允许使用本代理', 403);
 
-  // 可选：来源白名单（env.ALLOWED_ORIGINS="https://a.pages.dev,https://b.com"）
-  const allow = env && env.ALLOWED_ORIGINS;
-  if (allow) {
-    const origin = request.headers.get('Origin');
-    const list = String(allow).split(',').map(s => s.trim()).filter(Boolean);
-    if (origin && !list.includes(origin)) return proxyError('来源不被允许: ' + origin, 403, request);
-  }
+  const url = new URL(request.url);
+  const hosts = ALLOWED_HOSTS.concat(list(env && env.EXTRA_HOSTS));
 
-  // 帮助页 / 探活
   if (url.pathname === '/api' || url.pathname === '/api/') {
-    return new Response(helpPage(), { headers: { ...corsHeaders(request), 'Content-Type': 'text/html; charset=utf-8' } });
-  }
-  if (url.pathname === '/api/_ping') {
-    return jsonResponse({
-      ok: true, v: PROXY_VERSION, time: Date.now(),
-      routes: ROUTES, hosts: [...ALLOWED_EXACT], suffixes: ALLOWED_SUFFIX,
-    }, 200, request);
-  }
-
-  // 1. 路径前缀路由
-  let targetUrl = null;
-  for (const prefix in ROUTES) {
-    if (url.pathname.startsWith(prefix)) {
-      targetUrl = ROUTES[prefix] + url.pathname.slice(prefix.length) + url.search;
-      break;
-    }
-  }
-
-  // 2. X-Target-URL 兜底（/api/_relay 或任何未命中前缀的 /api/*）
-  if (!targetUrl) targetUrl = request.headers.get('X-Target-URL');
-  if (!targetUrl) {
-    return proxyError('未命中任何路由，也没有 X-Target-URL 请求头', 400, request, { shortcuts: Object.keys(ROUTES) });
-  }
-
-  // 3. 目标校验（路由命中的目标同样过一遍，防止路由表写错）
-  const checked = validateTarget(targetUrl);
-  if (checked.error) return proxyError(checked.error, checked.status || 400, request);
-  const target = new URL(checked.url);
-
-  // 4. 转发请求头
-  const headers = buildUpstreamHeaders(request, target.hostname);
-
-  // 5. 转发，body 直接透传（保持流式响应能力）
-  try {
-    const upstream = await fetch(target.toString(), {
-      method: request.method,
-      headers,
-      body: (request.method === 'GET' || request.method === 'HEAD') ? undefined : request.body,
+    return new Response(helpPage(hosts), {
+      headers: { ...baseHeaders(request), 'Content-Type': 'text/html; charset=utf-8' },
     });
+  }
+  if (url.pathname === '/api/health') {
+    const cf = request.cf || {};
+    return json(request, { ok: true, service: 'ai-proxy', version: VERSION, colo: cf.colo || '', hosts });
+  }
 
-    const respHeaders = new Headers(upstream.headers);
-    for (const [k, v] of Object.entries(corsHeaders(request))) respHeaders.set(k, v);
-    respHeaders.delete('content-encoding');   // 运行时已解压，保留会导致浏览器二次解压失败
-    respHeaders.delete('content-length');
-    respHeaders.delete('transfer-encoding');
-    respHeaders.set('Cache-Control', 'no-store');
-    respHeaders.set('x-aix-target', target.hostname);
-    respHeaders.set('x-aix-proxy', String(PROXY_VERSION));
+  const target = resolveTarget(url, request);
+  if (target.error) return fail(request, target.error, target.status);
 
-    return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: respHeaders });
+  let t;
+  try { t = new URL(target.url); } catch { return fail(request, '无效的目标地址', 400); }
+  if (RETIRED_HOSTS[t.hostname]) return fail(request, RETIRED_HOSTS[t.hostname], 410);
+  if (t.protocol !== 'https:' || t.port || t.username || t.password) {
+    return fail(request, '只允许转发到标准端口的 https 地址', 400);
+  }
+  if (!hosts.some(h => t.hostname === h || t.hostname.endsWith('.' + h))) {
+    return fail(request, `域名 ${t.hostname} 不在白名单中，可用环境变量 EXTRA_HOSTS 添加`, 403);
+  }
+
+  const headers = new Headers();
+  for (const [key, value] of request.headers) {
+    const k = key.toLowerCase();
+    if (DROP_HEADERS.has(k) || k.startsWith('cf-') || k.startsWith('sec-')) continue;
+    headers.set(key, value);
+  }
+
+  // 先读完请求体再转发：带上准确的 Content-Length，避免部分上游拒绝分块上传
+  let body;
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    body = await request.arrayBuffer();
+    if (body.byteLength > MAX_BODY) return fail(request, '请求体超过 25 MB，请降低图片尺寸', 413);
+  }
+
+  try {
+    const upstream = await fetch(t.toString(), { method: request.method, headers, body });
+    const out = new Headers(upstream.headers);
+    ['content-encoding', 'content-length', 'transfer-encoding', 'set-cookie',
+     'content-security-policy', 'strict-transport-security'].forEach(h => out.delete(h));
+    for (const [k, v] of Object.entries(baseHeaders(request))) out.set(k, v);
+    out.set('Cache-Control', 'no-store');
+    return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: out });
   } catch (e) {
-    return proxyError('转发失败: ' + (e && e.message || String(e)), 502, request, { target: target.hostname });
+    return fail(request, `代理连不上 ${t.hostname}：` + ((e && e.message) || String(e)), 502);
   }
 }
 
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-
-function helpPage() {
-  const rows = Object.entries(ROUTES)
-    .map(([p, t]) => `<tr><td><code>${esc(p)}</code></td><td><code>${esc(t)}</code></td></tr>`).join('');
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI API Proxy v${PROXY_VERSION}</title>
-<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#1d1d1f;line-height:1.7}
-code{background:#f5f5f7;padding:2px 6px;border-radius:4px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace}
-h1{color:#007AFF;margin:0 0 4px}h2{font-size:15px;margin:24px 0 8px}table{border-collapse:collapse;width:100%;font-size:13px}
-td{border-bottom:1px solid #e5e5ea;padding:5px 6px;vertical-align:top}.tag{background:#34c759;color:#fff;padding:2px 8px;border-radius:6px;font-size:11px;margin-left:6px}</style></head><body>
-<h1>🌐 AI API 同域代理 <span class="tag">v${PROXY_VERSION} 运行中</span></h1>
-<p style="color:#86868b;margin:0">Cloudflare Pages Functions · 只转发，不保存 Key</p>
+function helpPage(hosts) {
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 接口同域代理</title>
+<style>body{font-family:-apple-system,"PingFang SC","Microsoft Yahei",sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#16201f;background:#fffdf8;line-height:1.7}
+code{background:#f1ede2;padding:2px 6px;border-radius:4px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:24px 0 8px}ul{padding-left:20px;margin:0}li{margin:3px 0}
+.ok{color:#15803d;font-weight:700}</style></head><body>
+<h1>AI 接口同域代理</h1>
+<p class="ok">运行中 · 版本 ${VERSION}</p>
 <h2>用法</h2>
-<p>前端请求 <code>/api/&lt;名字&gt;/&lt;上游路径&gt;</code> 即可；也可请求 <code>/api/_relay</code> 并带 <code>X-Target-URL: https://…</code>（主机须在白名单内）。<br>
-探活：<a href="/api/_ping"><code>/api/_ping</code></a>（返回路由表与白名单，前端据此自动判断是否走代理）。</p>
-<h2>已注册路由（${Object.keys(ROUTES).length}）</h2>
-<table>${rows}</table>
-<p style="color:#86868b;font-size:12px;margin-top:24px">百炼新「业务空间域名」<code>*.maas.aliyuncs.com</code> 已加入后缀白名单，走 /api/_relay。</p>
+<p><code>/api/p/&lt;主机名&gt;/&lt;原始路径&gt;</code><br>例：<code>/api/p/integrate.api.nvidia.com/v1/models</code></p>
+<p>页面会自动检测本代理，不需要手动填地址。检测接口：<code>/api/health</code></p>
+<h2>允许转发的主机（${hosts.length} 个）</h2>
+<ul>${hosts.map(h => `<li><code>${h.replace(/[<>&"]/g, '')}</code></li>`).join('')}</ul>
 </body></html>`;
 }
